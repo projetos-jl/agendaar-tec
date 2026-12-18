@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #091B2C; --card: #102A43; --card-elev: #163656;
@@ -251,6 +252,14 @@
     </div>
   </div></div>
 
+  <!-- MODAL: QR CODE DA ETIQUETA -->
+  <div id="modalQr" class="modal"><div class="modal-sheet" style="text-align:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><strong>Etiqueta QR Code</strong><button class="btn-outline btn-sm" onclick="fecharModais()">Fechar</button></div>
+    <canvas id="qrCanvas" style="margin:0 auto;"></canvas>
+    <p class="muted" id="qrUrlTexto" style="word-break:break-all; margin:10px 0; font-size:0.72rem;"></p>
+    <button class="btn-primary" onclick="baixarQr()">Baixar Imagem PNG</button>
+  </div></div>
+
   <nav id="navBar" class="nav-bar" style="display:none;">
     <button class="nav-btn active" onclick="mudarTela('scrInicio', this)">Início</button>
     <button class="nav-btn" onclick="mudarTela('scrAgenda', this)">Agenda</button>
@@ -415,16 +424,30 @@
           </div>
         </div>`).join('') || '<p class="muted">Nenhuma central cadastrada ainda.</p>';
 
-      document.getElementById('listaAgenda').innerHTML = state.agendamentos.map(ag => `
+      const statusLabels = { pendente: 'Pendente (sem orçamento)', aguardando_aprovacao: 'Orçamento enviado', confirmado: 'Confirmado', a_caminho: 'A caminho', em_andamento: 'Em andamento (continua amanhã)', concluido: 'Concluído', cancelado: 'Cancelado / Recusado' };
+      document.getElementById('listaAgenda').innerHTML = state.agendamentos.map(ag => {
+        const nomeCliente = (ag.clientes?.nome_ou_razao || ag.solicitante_nome || 'Cliente').replace(/'/g, "\\'");
+        const whatsCliente = ag.clientes?.telefone_whatsapp || ag.solicitante_whatsapp || '';
+        let botoes = '';
+        if (ag.status === 'pendente') {
+          botoes = `<button class="btn-primary btn-sm" onclick="registrarOrcamento('${ag.id}', '${whatsCliente}', '${nomeCliente}')">Registrar Orçamento</button>`;
+        } else if (ag.status === 'aguardando_aprovacao') {
+          botoes = `<span class="badge badge-warn">Orçamento: R$ ${Number(ag.valor_orcamento || 0).toFixed(2)}</span>
+            <button class="btn-primary btn-sm" onclick="marcarAprovado('${ag.id}')">Cliente Aceitou</button>
+            <button class="btn-outline btn-sm" onclick="marcarRecusado('${ag.id}')">Recusou</button>`;
+        } else if (['confirmado', 'a_caminho', 'em_andamento'].includes(ag.status)) {
+          botoes = `
+            ${ag.status !== 'a_caminho' ? `<button class="btn-outline btn-sm" onclick="marcarACaminho('${ag.id}')">A Caminho</button>` : ''}
+            <button class="btn-outline btn-sm" onclick="continuarAmanha('${ag.id}')">Continuar Amanhã</button>
+            <button class="btn-primary btn-sm" onclick="concluirERenovarCiclo('${ag.id}', '${ag.equipamento_id}', '${ag.cliente_id}', ${ag.valor_orcamento ?? 'null'})">Concluir & Certificado</button>`;
+        }
+        return `
         <div class="card">
-          <div style="display:flex; justify-content:space-between;"><strong>${ag.clientes?.nome_ou_razao || ag.solicitante_nome || 'Cliente'}</strong><span class="badge badge-ok">${ag.turno || '-'}</span></div>
-          <div class="muted">${ag.tipo_servico} • ${ag.data_agendada || 'Via QR'} • status: ${ag.status}${ag.origem === 'qr_publico' ? ' • veio do QR' : ''}</div>
-          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-            ${ag.status === 'pendente' || ag.status === 'confirmado' ? `<button class="btn-outline btn-sm" onclick="marcarACaminho('${ag.id}')">A Caminho</button>` : ''}
-            ${ag.status !== 'concluido' && ag.status !== 'cancelado' ? `<button class="btn-outline btn-sm" onclick="continuarAmanha('${ag.id}')">Continuar Amanhã</button>` : ''}
-            ${ag.status !== 'concluido' && ag.status !== 'cancelado' ? `<button class="btn-primary btn-sm" onclick="concluirERenovarCiclo('${ag.id}', '${ag.equipamento_id}', '${ag.cliente_id}')">Concluir & Certificado</button>` : ''}
-          </div>
-        </div>`).join('') || '<p class="muted">Nenhum agendamento ainda.</p>';
+          <div style="display:flex; justify-content:space-between;"><strong>${nomeCliente}</strong><span class="badge badge-ok">${ag.turno || '-'}</span></div>
+          <div class="muted">${ag.tipo_servico} • ${ag.data_agendada || 'Via QR'} • ${statusLabels[ag.status] || ag.status}${ag.origem === 'qr_publico' ? ' • veio do QR' : ''}</div>
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">${botoes}</div>
+        </div>`;
+      }).join('') || '<p class="muted">Nenhum agendamento ainda.</p>';
 
       document.getElementById('tecNome').value = state.tecnico?.nome_completo || '';
       document.getElementById('tecDoc').value = state.tecnico?.documento_fiscal || '';
@@ -441,9 +464,30 @@
         .map(c => `
           <div class="card">
             <div style="display:flex; justify-content:space-between;"><strong>${c.nome_ou_razao}</strong><span class="badge badge-cyan">${c.tipo_pessoa}</span></div>
-            <div class="muted">${c.documento || 'Sem CPF/CNPJ'} • ${(c.equipamentos || []).length} central(is)</div>
+            <div class="muted">${c.documento || 'Sem CPF/CNPJ'}</div>
+            ${(c.equipamentos || []).map(e => `
+              <div class="item-row">
+                <div><strong>${e.ambiente}</strong><div class="muted">${e.marca_modelo} • #${e.codigo_qr}</div></div>
+                <button class="btn-outline btn-sm" onclick="abrirModalQr('${e.codigo_qr}')">Ver QR</button>
+              </div>`).join('')}
             <div style="margin-top:10px;"><button class="btn-primary btn-sm" onclick="emitirCertificadoAgrupado('${c.id}')">Certificado PDF (${(c.equipamentos || []).length})</button></div>
           </div>`).join('') || '<p class="muted">Nenhum cliente cadastrado ainda.</p>';
+    }
+
+    function abrirModalQr(codigoQr) {
+      const url = `${location.origin}${location.pathname}?qr=${encodeURIComponent(codigoQr)}`;
+      document.getElementById('qrUrlTexto').textContent = url;
+      const canvas = document.getElementById('qrCanvas');
+      QRCode.toCanvas(canvas, url, { width: 220, margin: 1 }, function (err) { if (err) toast('Erro ao gerar QR: ' + err); });
+      document.getElementById('modalQr').classList.add('open');
+    }
+
+    function baixarQr() {
+      const canvas = document.getElementById('qrCanvas');
+      const link = document.createElement('a');
+      link.download = 'qrcode-agendaar.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
     }
 
     // ===================== CADASTRO DE CLIENTE + CENTRAL =====================
@@ -516,6 +560,32 @@
       toast('Agendamento criado!');
     }
 
+    async function registrarOrcamento(agId, whatsCliente, nomeCliente) {
+      const valorStr = window.prompt('Valor do orçamento (R$) para enviar ao cliente:');
+      if (!valorStr) return;
+      const valor = Number(valorStr.replace(',', '.'));
+      if (isNaN(valor)) return toast('Valor inválido.');
+      const { error } = await sb.from('agendamentos').update({ valor_orcamento: valor, status: 'aguardando_aprovacao' }).eq('id', agId);
+      if (error) return toast('Erro: ' + error.message);
+      await carregarAgendamentos(); renderTudo();
+      const msg = `Olá ${nomeCliente}! Segue o orçamento do serviço: R$ ${valor.toFixed(2)}. Pode me confirmar se podemos seguir?`;
+      if (whatsCliente) window.open(`https://wa.me/${whatsCliente.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
+      toast('Orçamento registrado! Aguardando resposta do cliente.');
+    }
+
+    async function marcarAprovado(agId) {
+      const { error } = await sb.from('agendamentos').update({ status: 'confirmado' }).eq('id', agId);
+      if (error) return toast('Erro: ' + error.message);
+      await carregarAgendamentos(); renderTudo();
+      toast('Serviço confirmado — entrou na agenda.');
+    }
+
+    async function marcarRecusado(agId) {
+      const { error } = await sb.from('agendamentos').update({ status: 'cancelado' }).eq('id', agId);
+      if (error) return toast('Erro: ' + error.message);
+      await carregarAgendamentos(); renderTudo();
+    }
+
     async function marcarACaminho(agId) {
       const { error } = await sb.from('agendamentos').update({ status: 'a_caminho' }).eq('id', agId);
       if (error) return toast('Erro: ' + error.message);
@@ -530,8 +600,8 @@
     }
 
     // ===================== CONCLUIR + CERTIFICADO =====================
-    async function concluirERenovarCiclo(agendamentoId, equipamentoId, clienteId) {
-      const valorStr = window.prompt('Valor cobrado neste atendimento (R$) — deixe em branco se ainda não definiu:');
+    async function concluirERenovarCiclo(agendamentoId, equipamentoId, clienteId, valorSugerido) {
+      const valorStr = window.prompt('Valor cobrado neste atendimento (R$):', valorSugerido != null ? String(valorSugerido) : '');
       const valor = valorStr ? Number(valorStr.replace(',', '.')) : null;
       const hoje = hojeISO();
       const retorno = addDias(hoje, 180);
