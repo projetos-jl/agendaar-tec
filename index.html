@@ -86,7 +86,8 @@
   </style>
 </head>
 <body>
-  <div id="offlineBar" class="offline-bar">Modo offline — algumas ações podem falhar até reconectar.</div>
+  <div id="offlineBar" class="offline-bar">Modo offline — o que você fizer agora é salvo no aparelho e enviado sozinho quando a internet voltar.</div>
+  <div id="filaBadge" class="offline-bar" style="display:none; background:#1C1340; color:#2DD4BF;"></div>
   <div id="toast" class="toast"></div>
 
   <!-- ================= TELA DE LOGIN / CADASTRO DO TÉCNICO ================= -->
@@ -330,7 +331,126 @@
     let authModo = 'login';
     let agendaFiltro = 'todos';
     let agendaBusca = '';
-    const CUPONS_VALIDOS = { 'FEIRAO15': 15, 'NORTE15': 15 };
+    const CUPONS_VALIDOS = { 'FEIRAO15': 15, 'NORTE15': 15 }; // só pra feedback imediato na tela;
+    // quem decide de verdade os dias de bônus agora é a tabela public.cupons no Supabase.
+
+    // ===================== FILA OFFLINE (resiliência de campo) =====================
+    // Isto não é "app 100% offline": leituras ainda precisam de internet na primeira vez.
+    // É só pra nunca perder o que o técnico digitou num momento de sinal ruim (subsolo,
+    // casa de máquinas, elevador) — que é o risco real de uso em campo, não "a cidade
+    // não tem internet".
+    const FILA_KEY = 'aat_fila_offline_v1';
+
+    function gerarId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    function carregarFila() {
+      try { return JSON.parse(localStorage.getItem(FILA_KEY) || '[]'); } catch (e) { return []; }
+    }
+
+    function salvarFilaLocal(fila) {
+      try { localStorage.setItem(FILA_KEY, JSON.stringify(fila)); } catch (e) { /* ignora */ }
+      atualizarBadgeFila(fila.length);
+    }
+
+    function enfileirar(tipo, payload) {
+      const fila = carregarFila();
+      fila.push({ id: gerarId(), tipo, payload, criadoEm: new Date().toISOString(), tentativas: 0 });
+      salvarFilaLocal(fila);
+    }
+
+    function ehErroDeRede(err) {
+      if (!navigator.onLine) return true;
+      const msg = ((err && err.message) || '').toLowerCase();
+      return msg.includes('failed to fetch') || msg.includes('networkerror') ||
+             msg.includes('load failed') || msg.includes('network request failed') ||
+             msg.includes('timeout');
+    }
+
+    function atualizarBadgeFila(n) {
+      const el = document.getElementById('filaBadge');
+      if (!el) return;
+      const qtd = n != null ? n : carregarFila().length;
+      el.style.display = qtd > 0 ? 'block' : 'none';
+      el.textContent = qtd > 0 ? `⏳ ${qtd} pendente${qtd > 1 ? 's' : ''} de sincronização` : '';
+    }
+
+    async function executarJobFila(job) {
+      const p = job.payload;
+      try {
+        switch (job.tipo) {
+          case 'novo_cliente_equipamento': {
+            const { error: e1 } = await sb.from('clientes').insert({ id: p.clienteId, ...p.cliente });
+            if (e1 && e1.code !== '23505') return { ok: false, error: e1 };
+            const { error: e2 } = await sb.from('equipamentos').insert({ id: p.equipamentoId, ...p.equipamento });
+            if (e2 && e2.code !== '23505') return { ok: false, error: e2 };
+            return { ok: true };
+          }
+          case 'novo_agendamento': {
+            const { error } = await sb.from('agendamentos').insert({ id: p.id, ...p.dados });
+            if (error && error.code !== '23505') return { ok: false, error };
+            return { ok: true };
+          }
+          case 'atualizar_agendamento': {
+            const { error } = await sb.from('agendamentos').update(p.campos).eq('id', p.agId);
+            if (error) return { ok: false, error };
+            return { ok: true };
+          }
+          case 'concluir_manutencao': {
+            const { error: e1 } = await sb.from('manutencoes').insert({ id: p.manutencaoId, ...p.manutencaoDados });
+            if (e1 && e1.code !== '23505') return { ok: false, error: e1 };
+            const { error: e2 } = await sb.from('equipamentos').update(p.equipamentoCampos).eq('id', p.equipamentoId);
+            if (e2) return { ok: false, error: e2 };
+            if (p.agendamentoId) {
+              const { error: e3 } = await sb.from('agendamentos').update({ status: 'concluido' }).eq('id', p.agendamentoId);
+              if (e3) return { ok: false, error: e3 };
+            }
+            return { ok: true };
+          }
+          default:
+            return { ok: true }; // tipo desconhecido (versão antiga da fila): descarta
+        }
+      } catch (err) {
+        return { ok: false, error: err };
+      }
+    }
+
+    let processandoFila = false;
+    async function processarFila() {
+      if (processandoFila || !navigator.onLine) return;
+      const filaAtual = carregarFila();
+      if (filaAtual.length === 0) return;
+      processandoFila = true;
+      const restante = [];
+      let sincronizouAlgo = false;
+      for (const job of filaAtual) {
+        const r = await executarJobFila(job);
+        if (r.ok) {
+          sincronizouAlgo = true;
+        } else if (ehErroDeRede(r.error)) {
+          restante.push(job); // ainda sem internet de verdade: tenta de novo depois
+        } else {
+          job.tentativas = (job.tentativas || 0) + 1;
+          if (job.tentativas < 5) {
+            restante.push(job);
+          } else {
+            console.warn('Item da fila offline descartado após 5 tentativas:', job, r.error);
+          }
+        }
+      }
+      salvarFilaLocal(restante);
+      processandoFila = false;
+      if (sincronizouAlgo) {
+        toast('✅ Dados sincronizados com o servidor.');
+        await carregarTudoDoBanco();
+      }
+    }
 
     function toast(msg) {
       const el = document.getElementById('toast');
@@ -670,31 +790,43 @@
       const qr = document.getElementById('eqQr').value.trim().toUpperCase();
       if (!nome || !qr) return toast('Preencha o nome do cliente e o código QR.');
 
-      const { data: cliente, error: e1 } = await sb.from('clientes').insert({
+      const clienteId = gerarId();
+      const equipamentoId = gerarId();
+      const clienteDados = {
         tecnico_id: state.tecnico.id,
         tipo_pessoa: document.getElementById('cliTipo').value,
         nome_ou_razao: nome,
         documento: document.getElementById('cliDoc').value.trim(),
         telefone_whatsapp: document.getElementById('cliWhats').value.trim(),
         endereco: document.getElementById('cliEnd').value.trim()
-      }).select().single();
-      if (e1) return toast('Erro ao salvar cliente: ' + e1.message);
-
-      const { error: e2 } = await sb.from('equipamentos').insert({
+      };
+      const equipamentoDados = {
         tecnico_id: state.tecnico.id,
-        cliente_id: cliente.id,
+        cliente_id: clienteId,
         codigo_qr: qr,
         marca_modelo: document.getElementById('eqModelo').value.trim() || 'Split Inverter',
         btus: Number(document.getElementById('eqBtu').value || 12000),
         gas_refrigerante: document.getElementById('eqGas').value.trim() || 'R410A',
         ambiente: document.getElementById('eqAmbiente').value.trim() || 'Principal'
-      });
-      if (e2) return toast('Cliente salvo, mas erro na central (QR duplicado?): ' + e2.message);
+      };
 
-      fecharModais();
-      await carregarClientesEquipamentos();
-      renderTudo();
-      toast('Cliente e Etiqueta QR vinculados!');
+      try {
+        const { error: e1 } = await sb.from('clientes').insert({ id: clienteId, ...clienteDados });
+        if (e1) throw e1;
+        const { error: e2 } = await sb.from('equipamentos').insert({ id: equipamentoId, ...equipamentoDados });
+        if (e2) throw e2;
+        fecharModais();
+        await carregarClientesEquipamentos();
+        renderTudo();
+        toast('Cliente e Etiqueta QR vinculados!');
+      } catch (err) {
+        if (!ehErroDeRede(err)) return toast('Erro ao salvar (QR duplicado?): ' + err.message);
+        enfileirar('novo_cliente_equipamento', { clienteId, equipamentoId, cliente: clienteDados, equipamento: equipamentoDados });
+        state.clientes.unshift({ ...clienteDados, id: clienteId, equipamentos: [{ ...equipamentoDados, id: equipamentoId }] });
+        fecharModais();
+        renderTudo();
+        toast('💾 Sem conexão — salvo no aparelho, será enviado quando a internet voltar.');
+      }
     }
 
     // ===================== AGENDAMENTO (bug corrigido) =====================
@@ -714,7 +846,8 @@
       const tipoServico = document.getElementById('agTipoServico').value.trim();
       if (!tipoServico) return toast('Descreva o tipo de serviço.');
 
-      const { error } = await sb.from('agendamentos').insert({
+      const id = gerarId();
+      const dados = {
         tecnico_id: state.tecnico.id,
         cliente_id: clienteId,
         equipamento_id: equipamentoId,
@@ -723,13 +856,47 @@
         data_agendada: document.getElementById('agData').value,
         turno: document.getElementById('agTurno').value,
         status: 'pendente'
-      });
-      if (error) return toast('Erro ao agendar: ' + error.message);
+      };
 
-      fecharModais();
-      await carregarAgendamentos();
-      renderTudo();
-      toast('Agendamento criado!');
+      try {
+        const { error } = await sb.from('agendamentos').insert({ id, ...dados });
+        if (error) throw error;
+        fecharModais();
+        await carregarAgendamentos();
+        renderTudo();
+        toast('Agendamento criado!');
+      } catch (err) {
+        if (!ehErroDeRede(err)) return toast('Erro ao agendar: ' + err.message);
+        enfileirar('novo_agendamento', { id, dados });
+        const cliente = state.clientes.find(c => c.id === clienteId);
+        state.agendamentos = state.agendamentos || [];
+        state.agendamentos.unshift({
+          ...dados, id,
+          clientes: cliente ? { nome_ou_razao: cliente.nome_ou_razao, telefone_whatsapp: cliente.telefone_whatsapp } : null
+        });
+        fecharModais();
+        renderTudo();
+        toast('💾 Sem conexão — agendamento salvo no aparelho, será enviado ao reconectar.');
+      }
+    }
+
+    // Helper único pra toda mudança de status da agenda: tenta gravar no banco e,
+    // se falhar por rede, enfileira e atualiza a tela na hora mesmo assim.
+    async function atualizarAgendamento(agId, campos, msgSucesso, msgOffline) {
+      try {
+        const { error } = await sb.from('agendamentos').update(campos).eq('id', agId);
+        if (error) throw error;
+        await carregarAgendamentos();
+        renderTudo();
+        if (msgSucesso) toast(msgSucesso);
+      } catch (err) {
+        if (!ehErroDeRede(err)) return toast('Erro: ' + err.message);
+        enfileirar('atualizar_agendamento', { agId, campos });
+        const ag = (state.agendamentos || []).find(a => a.id === agId);
+        if (ag) Object.assign(ag, campos);
+        renderTudo();
+        toast(msgOffline || '💾 Sem conexão — alteração salva no aparelho, será enviada ao reconectar.');
+      }
     }
 
     async function registrarOrcamento(agId, whatsCliente, nomeCliente) {
@@ -737,38 +904,32 @@
       if (!valorStr) return;
       const valor = Number(valorStr.replace(',', '.'));
       if (isNaN(valor)) return toast('Valor inválido.');
-      const { error } = await sb.from('agendamentos').update({ valor_orcamento: valor, status: 'aguardando_aprovacao' }).eq('id', agId);
-      if (error) return toast('Erro: ' + error.message);
-      await carregarAgendamentos(); renderTudo();
+      await atualizarAgendamento(
+        agId, { valor_orcamento: valor, status: 'aguardando_aprovacao' },
+        'Orçamento registrado! Aguardando resposta do cliente.',
+        '💾 Sem conexão — orçamento salvo no aparelho. Pode mandar o WhatsApp mesmo assim; o valor sincroniza sozinho depois.'
+      );
       const msg = `Olá ${nomeCliente}! Segue o orçamento do serviço: R$ ${valor.toFixed(2)}. Pode me confirmar se podemos seguir?`;
       if (whatsCliente) window.open(`https://wa.me/${whatsCliente.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
-      toast('Orçamento registrado! Aguardando resposta do cliente.');
     }
 
     async function marcarAprovado(agId) {
-      const { error } = await sb.from('agendamentos').update({ status: 'confirmado' }).eq('id', agId);
-      if (error) return toast('Erro: ' + error.message);
-      await carregarAgendamentos(); renderTudo();
-      toast('Serviço confirmado — entrou na agenda.');
+      await atualizarAgendamento(agId, { status: 'confirmado' }, 'Serviço confirmado — entrou na agenda.');
     }
 
     async function marcarRecusado(agId) {
-      const { error } = await sb.from('agendamentos').update({ status: 'cancelado' }).eq('id', agId);
-      if (error) return toast('Erro: ' + error.message);
-      await carregarAgendamentos(); renderTudo();
+      await atualizarAgendamento(agId, { status: 'cancelado' });
     }
 
     async function marcarACaminho(agId) {
-      const { error } = await sb.from('agendamentos').update({ status: 'a_caminho' }).eq('id', agId);
-      if (error) return toast('Erro: ' + error.message);
-      await carregarAgendamentos(); renderTudo();
+      await atualizarAgendamento(agId, { status: 'a_caminho' });
     }
 
     async function continuarAmanha(agId) {
-      const { error } = await sb.from('agendamentos').update({ status: 'em_andamento', prioridade_proximo_dia: true }).eq('id', agId);
-      if (error) return toast('Erro: ' + error.message);
-      await carregarAgendamentos(); renderTudo();
-      toast('Marcado para continuar amanhã — o ciclo de 180 dias não foi resetado.');
+      await atualizarAgendamento(
+        agId, { status: 'em_andamento', prioridade_proximo_dia: true },
+        'Marcado para continuar amanhã — o ciclo de 180 dias não foi resetado.'
+      );
     }
 
     // ===================== CONCLUIR + CERTIFICADO =====================
@@ -777,17 +938,33 @@
       const valor = valorStr ? Number(valorStr.replace(',', '.')) : null;
       const hoje = hojeISO();
       const retorno = addDias(hoje, 180);
-
-      const { error: e1 } = await sb.from('manutencoes').insert({
+      const manutencaoId = gerarId();
+      const manutencaoDados = {
         tecnico_id: state.tecnico.id, cliente_id: clienteId, equipamento_id: equipamentoId,
         data_realizacao: hoje, data_retorno_prevista: retorno, valor_cobrado: valor
-      });
-      if (e1) return toast('Erro ao registrar manutenção: ' + e1.message);
+      };
+      const equipamentoCampos = { ultima_manutencao: hoje, proximo_retorno: retorno, status_ciclo: 'em_dia' };
 
-      await sb.from('equipamentos').update({ ultima_manutencao: hoje, proximo_retorno: retorno, status_ciclo: 'em_dia' }).eq('id', equipamentoId);
-      if (agendamentoId) await sb.from('agendamentos').update({ status: 'concluido' }).eq('id', agendamentoId);
-
-      await carregarTudoDoBanco();
+      try {
+        const { error: e1 } = await sb.from('manutencoes').insert({ id: manutencaoId, ...manutencaoDados });
+        if (e1) throw e1;
+        await sb.from('equipamentos').update(equipamentoCampos).eq('id', equipamentoId);
+        if (agendamentoId) await sb.from('agendamentos').update({ status: 'concluido' }).eq('id', agendamentoId);
+        await carregarTudoDoBanco();
+      } catch (err) {
+        if (!ehErroDeRede(err)) return toast('Erro ao registrar manutenção: ' + err.message);
+        // Três escritas que precisam acontecer juntas: viram UM job só na fila,
+        // pra não arriscar sincronizar a manutenção e esquecer o equipamento/agenda.
+        enfileirar('concluir_manutencao', { manutencaoId, manutencaoDados, equipamentoId, equipamentoCampos, agendamentoId });
+        state.manutencoes.push({ ...manutencaoDados, id: manutencaoId });
+        state.clientes.forEach(c => (c.equipamentos || []).forEach(e => { if (e.id === equipamentoId) Object.assign(e, equipamentoCampos); }));
+        if (agendamentoId) {
+          const ag = (state.agendamentos || []).find(a => a.id === agendamentoId);
+          if (ag) ag.status = 'concluido';
+        }
+        renderTudo();
+        toast('💾 Sem conexão — manutenção salva no aparelho. O certificado abaixo já pode ser emitido normalmente.');
+      }
       emitirCertificadoAgrupado(clienteId, equipamentoId);
     }
 
@@ -894,9 +1071,14 @@
 
     // ===================== INICIALIZAÇÃO =====================
     window.addEventListener('offline', () => document.getElementById('offlineBar').style.display = 'block');
-    window.addEventListener('online', () => document.getElementById('offlineBar').style.display = 'none');
+    window.addEventListener('online', () => {
+      document.getElementById('offlineBar').style.display = 'none';
+      processarFila();
+    });
+    setInterval(processarFila, 30000); // tenta sincronizar a cada 30s, caso o evento 'online' não dispare
 
     (async function init() {
+      atualizarBadgeFila();
       const isPublico = await verificarModoPublico();
       if (isPublico) return;
 
@@ -904,6 +1086,7 @@
       mudarAbaAuth('login');
       const { data: { session } } = await sb.auth.getSession();
       if (session) await carregarTecnico(session.user.id);
+      processarFila();
     })();
   </script>
 </body>
