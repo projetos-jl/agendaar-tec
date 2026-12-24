@@ -103,8 +103,8 @@
       <input id="testeEmail" type="email" inputmode="email" autocomplete="email" placeholder="seuemail@exemplo.com">
       <label>Crie uma senha</label>
       <input id="testeSenha" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
-      <label>WhatsApp / Telefone</label>
-      <input id="testeWhats" placeholder="(91) 99999-9999">
+      <label>WhatsApp (com DDD)</label>
+      <input id="testeWhats" type="tel" inputmode="tel" placeholder="+55 (91) 99999-9999">
       <label>Cidade</label>
       <input id="testeCidade" placeholder="Ex: Castanhal">
       <label>Código Promocional (Opcional)</label>
@@ -137,7 +137,7 @@
       <label>CPF ou CNPJ</label>
       <input id="cpDoc" placeholder="00.000.000/0001-00">
       <label>WhatsApp</label>
-      <input id="cpWhats" placeholder="(91) 99999-9999">
+      <input id="cpWhats" type="tel" inputmode="tel" placeholder="+55 (91) 99999-9999">
       <label>Endereço Completo</label>
       <input id="cpEnd" placeholder="Rua, nº, bairro, CEP">
       <label>Cidade / UF</label>
@@ -202,7 +202,7 @@
         <label>Nome Completo / Razão Social</label><input id="tecNome">
         <label>E-mail (seu login)</label><input id="tecEmail" readonly>
         <label>CPF ou CNPJ</label><input id="tecDoc">
-        <label>WhatsApp</label><input id="tecWhats">
+        <label>WhatsApp (com DDD)</label><input id="tecWhats" type="tel" inputmode="tel" placeholder="+55 (91) 99999-9999">
         <label>Endereço Completo</label><input id="tecEnd">
         <button class="btn-primary" onclick="salvarPerfilTecnico()">Salvar Dados Profissionais</button>
       </div>
@@ -222,7 +222,7 @@
       <strong>Solicitar Limpeza ou Manutenção</strong>
       <p class="muted" style="margin-bottom:10px;">O técnico responsável receberá seu chamado imediatamente.</p>
       <label>Seu Nome Completo</label><input id="pubClienteNome" placeholder="Digite seu nome">
-      <label>WhatsApp / Telefone</label><input id="pubClienteWhats" placeholder="(91) 99999-9999">
+      <label>WhatsApp (com DDD)</label><input id="pubClienteWhats" type="tel" inputmode="tel" placeholder="+55 (91) 99999-9999">
       <label>Serviço Desejado</label>
       <select id="pubTipoServico">
         <option value="Limpeza Preventiva">Limpeza Preventiva</option>
@@ -250,13 +250,17 @@
 
   <!-- MODAL: NOVO CLIENTE & APARELHO -->
   <div id="modalCliente" class="modal"><div class="modal-sheet">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><strong>Cadastrar Cliente & Central</strong><button class="btn-outline btn-sm" onclick="fecharModais()">Fechar</button></div>
-    <label>Tipo de Cliente</label>
-    <select id="cliTipo"><option value="PJ">Empresa / Comércio / Clínica</option><option value="PF">Residencial (Pessoa Física)</option></select>
-    <label>Nome ou Razão Social</label><input id="cliNome">
-    <label>CNPJ ou CPF</label><input id="cliDoc">
-    <label>WhatsApp</label><input id="cliWhats">
-    <label>Endereço, Bairro e CEP</label><input id="cliEnd">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><strong id="tituloModalCliente">Cadastrar Cliente & Central</strong><button class="btn-outline btn-sm" onclick="fecharModais()">Fechar</button></div>
+    <label>Cliente</label>
+    <select id="cliExistente" onchange="alternarClienteExistente()"></select>
+    <div id="blocoNovoCliente">
+      <label>Tipo de Cliente</label>
+      <select id="cliTipo"><option value="PJ">Empresa / Comércio / Clínica</option><option value="PF">Residencial (Pessoa Física)</option></select>
+      <label>Nome ou Razão Social</label><input id="cliNome">
+      <label>CNPJ ou CPF</label><input id="cliDoc">
+      <label>WhatsApp (com DDD)</label><input id="cliWhats" type="tel" inputmode="tel" placeholder="+55 (91) 99999-9999">
+      <label>Endereço, Bairro e CEP</label><input id="cliEnd">
+    </div>
     <hr style="border-color:var(--border); margin:12px 0;">
     <label>Código da Etiqueta QR</label><input id="eqQr" placeholder="Deixe vazio para gerar automaticamente">
     <label>Marca / Modelo / Tipo</label><input id="eqModelo">
@@ -264,8 +268,49 @@
       <div><label>Capacidade (BTU)</label><input id="eqBtu" type="number" value="12000"></div>
       <div><label>Gás Refrigerante</label><input id="eqGas" value="R410A"></div>
     </div>
-    <label>Ambiente / Local</label><input id="eqAmbiente">
-    <button class="btn-primary" onclick="salvarClienteEquipamento()">Salvar Cliente e Vincular QR</button>
+    <label>Ambiente / Local</label><input id="eqAmbiente" placeholder="Ex: Salão 1, Recepção, Sala 2">
+    <label>Número de série (opcional)</label><input id="eqSerie" placeholder="Fica na plaquinha do aparelho">
+    <label>Última limpeza (opcional)</label><input id="eqUltima" type="date">
+    <p class="muted" style="font-size:12px; margin:4px 0 10px;">Se o aparelho já foi limpo antes (por você ou por outra pessoa), informe a data. O radar avisa na hora certa. Isso não gera certificado.</p>
+    <button class="btn-primary" onclick="salvarClienteEquipamento()">Salvar e Vincular QR</button>
+  </div></div>
+
+  <!-- MODAL: EDITAR APARELHO -->
+  <div id="modalEquipamento" class="modal"><div class="modal-sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><strong>Editar aparelho</strong><button class="btn-outline btn-sm" onclick="fecharModais()">Fechar</button></div>
+    <p class="muted" id="eqEdInfo"></p>
+    <label>Marca / Modelo / Tipo</label><input id="eqEdModelo">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div><label>Capacidade (BTU)</label><input id="eqEdBtu" type="number"></div>
+      <div><label>Gás Refrigerante</label><input id="eqEdGas"></div>
+    </div>
+    <label>Ambiente / Local</label><input id="eqEdAmbiente">
+    <label>Número de série (opcional)</label><input id="eqEdSerie">
+    <button class="btn-primary" style="margin-top:12px;" onclick="salvarEdicaoEquipamento()">Salvar alterações</button>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button class="btn-outline" style="flex:1;" onclick="trocarEquipamento()">Trocar por aparelho novo</button>
+      <button class="btn-outline" style="flex:1;" id="btnDesativarEq" onclick="desativarEquipamento()">Desativar</button>
+    </div>
+    <p class="muted" style="font-size:12px; margin-top:8px;">Desativar tira o aparelho do radar e da agenda. O histórico fica guardado.</p>
+  </div></div>
+
+  <!-- MODAL: HISTÓRICO DO APARELHO -->
+  <div id="modalHistorico" class="modal"><div class="modal-sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><strong>Histórico do aparelho</strong><button class="btn-outline btn-sm" onclick="fecharModais()">Fechar</button></div>
+    <div id="histConteudo"></div>
+  </div></div>
+
+  <!-- MODAL: VALOR (substitui a janelinha do navegador) -->
+  <div id="modalValor" class="modal"><div class="modal-sheet">
+    <strong id="valTitulo"></strong>
+    <p class="muted" id="valSub" style="margin:4px 0 8px;"></p>
+    <label id="valRotulo"></label>
+    <input id="valInput" inputmode="decimal" placeholder="Ex: 150,00">
+    <div id="valBlocoData"><label>Data em que o serviço foi concluído</label><input id="valData" type="date"></div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn-outline" style="flex:1;" onclick="cancelarValor()">Cancelar</button>
+      <button class="btn-primary" style="flex:1;" onclick="confirmarValor()">Confirmar</button>
+    </div>
   </div></div>
 
   <!-- MODAL: NOVO AGENDAMENTO (antes quebrado — agora existe) -->
@@ -398,6 +443,20 @@
             if (e1 && e1.code !== '23505') return { ok: false, error: e1 };
             const { error: e2 } = await sb.from('equipamentos').insert({ id: p.equipamentoId, ...p.equipamento });
             if (e2 && e2.code !== '23505') return { ok: false, error: e2 };
+            return { ok: true };
+          }
+          case 'novo_equipamento': {
+            const { error } = await sb.from('equipamentos').insert({ id: p.equipamentoId, ...p.equipamento });
+            if (error && error.code !== '23505') return { ok: false, error };
+            if (p.desativarId) {
+              const { error: e2 } = await sb.from('equipamentos').update({ ativo: false, desativado_em: new Date().toISOString() }).eq('id', p.desativarId);
+              if (e2) return { ok: false, error: e2 };
+            }
+            return { ok: true };
+          }
+          case 'atualizar_equipamento': {
+            const { error } = await sb.from('equipamentos').update(p.campos).eq('id', p.equipamentoId);
+            if (error) return { ok: false, error };
             return { ok: true };
           }
           case 'novo_agendamento': {
@@ -661,9 +720,11 @@
       state.agendamentos = data || [];
     }
 
-    function listaEquipamentosAchatada() {
+    function listaEquipamentosAchatada(incluirInativos = false) {
       const lista = [];
-      state.clientes.forEach(c => (c.equipamentos || []).forEach(e => lista.push({ ...e, clienteNome: c.nome_ou_razao, clienteId: c.id })));
+      state.clientes.forEach(c => (c.equipamentos || []).forEach(e => {
+        if (incluirInativos || e.ativo !== false) lista.push({ ...e, clienteNome: c.nome_ou_razao, clienteId: c.id });
+      }));
       return lista;
     }
 
@@ -791,17 +852,30 @@
       const q = (document.getElementById('buscaCliente')?.value || '').toLowerCase();
       document.getElementById('listaClientes').innerHTML = state.clientes
         .filter(c => (c.nome_ou_razao || '').toLowerCase().includes(q) || (c.documento || '').includes(q) ||
-          (c.equipamentos || []).some(e => (e.ambiente || '').toLowerCase().includes(q) || (e.codigo_qr || '').toLowerCase().includes(q)))
+          (c.equipamentos || []).some(e => (e.ambiente || '').toLowerCase().includes(q) || (e.codigo_qr || '').toLowerCase().includes(q) || (e.numero_serie || '').toLowerCase().includes(q)))
         .map(c => `
           <div class="card">
             <div style="display:flex; justify-content:space-between;"><strong>${esc(c.nome_ou_razao)}</strong><span class="badge badge-cyan">${esc(c.tipo_pessoa)}</span></div>
             <div class="muted">${esc(c.documento) || 'Sem CPF/CNPJ'}</div>
-            ${(c.equipamentos || []).map(e => `
-              <div class="item-row">
-                <div><strong>${esc(e.ambiente)}</strong><div class="muted">${esc(e.marca_modelo)} • #${esc(e.codigo_qr)}</div></div>
-                <button class="btn-outline btn-sm" data-qr="${esc(e.codigo_qr)}" onclick="abrirModalQr(this.dataset.qr)">Ver QR</button>
-              </div>`).join('')}
-            <div style="margin-top:10px;"><button class="btn-primary btn-sm" onclick="emitirCertificadoAgrupado('${esc(c.id)}')">Certificado PDF (${(c.equipamentos || []).length})</button></div>
+            ${(c.equipamentos || []).map(e => {
+              const off = e.ativo === false;
+              return `
+              <div class="item-row" style="${off ? 'opacity:.55;' : ''}">
+                <div><strong>${esc(e.ambiente)}</strong> ${off ? '<span class="badge badge-danger">Desativado</span>' : ''}
+                  <div class="muted">${esc(e.marca_modelo)} • #${esc(e.codigo_qr)}</div></div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                  <button class="btn-outline btn-sm" onclick="abrirHistorico('${esc(e.id)}')">Histórico</button>
+                  ${off
+                    ? `<button class="btn-outline btn-sm" onclick="reativarEquipamento('${esc(e.id)}')">Reativar</button>`
+                    : `<button class="btn-outline btn-sm" onclick="abrirEdicaoEquipamento('${esc(e.id)}')">Editar</button>
+                       <button class="btn-outline btn-sm" data-qr="${esc(e.codigo_qr)}" onclick="abrirModalQr(this.dataset.qr)">QR</button>`}
+                </div>
+              </div>`;
+            }).join('')}
+            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-outline btn-sm" onclick="abrirModalNovoCliente('${esc(c.id)}')">+ Aparelho</button>
+              <button class="btn-primary btn-sm" onclick="emitirCertificadoAgrupado('${esc(c.id)}')">Certificado PDF</button>
+            </div>
           </div>`).join('') || '<p class="muted">Nenhum cliente cadastrado ainda.</p>';
     }
 
@@ -822,23 +896,159 @@
     }
 
     // ===================== CADASTRO DE CLIENTE + CENTRAL =====================
-    function abrirModalNovoCliente() { document.getElementById('modalCliente').classList.add('open'); }
+    function abrirModalNovoCliente(clienteId) {
+      ['cliNome', 'cliDoc', 'cliWhats', 'cliEnd', 'eqQr', 'eqModelo', 'eqAmbiente', 'eqSerie', 'eqUltima'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('eqBtu').value = '12000';
+      document.getElementById('eqGas').value = 'R410A';
+      state.trocaEquipamentoId = null;
+      const sel = document.getElementById('cliExistente');
+      sel.innerHTML = '<option value="">➕ Novo cliente</option>' + state.clientes.map(c => `<option value="${esc(c.id)}">${esc(c.nome_ou_razao)}</option>`).join('');
+      sel.value = clienteId || '';
+      alternarClienteExistente();
+      document.getElementById('modalCliente').classList.add('open');
+    }
+    function alternarClienteExistente() {
+      const existente = !!document.getElementById('cliExistente').value;
+      document.getElementById('blocoNovoCliente').style.display = existente ? 'none' : 'block';
+      document.getElementById('tituloModalCliente').textContent = existente ? 'Adicionar aparelho ao cliente' : 'Cadastrar Cliente & Central';
+    }
+
+    // ---- janelinha própria para valores (no lugar do prompt() do navegador) ----
+    let valorResolve = null;
+    function pedirValor({ titulo, subtitulo, rotulo, valorInicial, comData }) {
+      return new Promise(resolve => {
+        valorResolve = resolve;
+        document.getElementById('valTitulo').textContent = titulo;
+        document.getElementById('valSub').textContent = subtitulo || '';
+        document.getElementById('valRotulo').textContent = rotulo;
+        document.getElementById('valInput').value = valorInicial || '';
+        document.getElementById('valBlocoData').style.display = comData ? 'block' : 'none';
+        const dt = document.getElementById('valData'); dt.value = hojeISO(); dt.max = hojeISO();
+        document.getElementById('modalValor').classList.add('open');
+      });
+    }
+    function confirmarValor() {
+      const r = { valor: document.getElementById('valInput').value, data: document.getElementById('valData').value };
+      document.getElementById('modalValor').classList.remove('open');
+      if (valorResolve) valorResolve(r); valorResolve = null;
+    }
+    function cancelarValor() {
+      document.getElementById('modalValor').classList.remove('open');
+      if (valorResolve) valorResolve(null); valorResolve = null;
+    }
+    // "" -> null (sem valor) | "1.200,50" -> 1200.5 | inválido -> NaN
+    function parseValor(str) {
+      let s = String(str || '').trim();
+      if (s === '') return null;
+      if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+      return Number(s);
+    }
+
+    // ---- editar / trocar / desativar / reativar aparelho ----
+    async function atualizarEquipamento(eqId, campos, msgOk) {
+      const { error } = await sb.from('equipamentos').update(campos).eq('id', eqId);
+      if (error) {
+        if (!ehErroDeRede(error)) return toast('Erro ao salvar: ' + error.message);
+        enfileirar('atualizar_equipamento', { equipamentoId: eqId, campos });
+        state.clientes.forEach(c => (c.equipamentos || []).forEach(e => { if (e.id === eqId) Object.assign(e, campos); }));
+        renderTudo();
+        return toast('💾 Sem conexão — alteração salva no aparelho e enviada quando a internet voltar.');
+      }
+      await carregarClientesEquipamentos();
+      renderTudo();
+      toast(msgOk);
+    }
+    function abrirEdicaoEquipamento(eqId) {
+      const eq = listaEquipamentosAchatada(true).find(e => e.id === eqId);
+      if (!eq) return;
+      state.eqEditandoId = eqId;
+      document.getElementById('eqEdInfo').textContent = `${eq.clienteNome} • QR #${eq.codigo_qr}`;
+      document.getElementById('eqEdModelo').value = eq.marca_modelo || '';
+      document.getElementById('eqEdBtu').value = eq.btus || 12000;
+      document.getElementById('eqEdGas').value = eq.gas_refrigerante || '';
+      document.getElementById('eqEdAmbiente').value = eq.ambiente || '';
+      document.getElementById('eqEdSerie').value = eq.numero_serie || '';
+      document.getElementById('modalEquipamento').classList.add('open');
+    }
+    async function salvarEdicaoEquipamento() {
+      const campos = {
+        marca_modelo: document.getElementById('eqEdModelo').value.trim() || 'Split Inverter',
+        btus: Number(document.getElementById('eqEdBtu').value) || 12000,
+        gas_refrigerante: document.getElementById('eqEdGas').value.trim() || 'R410A',
+        ambiente: document.getElementById('eqEdAmbiente').value.trim() || 'Principal',
+        numero_serie: document.getElementById('eqEdSerie').value.trim() || null
+      };
+      fecharModais();
+      await atualizarEquipamento(state.eqEditandoId, campos, 'Aparelho atualizado.');
+    }
+    function trocarEquipamento() {
+      const eq = listaEquipamentosAchatada(true).find(e => e.id === state.eqEditandoId);
+      if (!eq) return;
+      fecharModais();
+      abrirModalNovoCliente(eq.clienteId);
+      document.getElementById('eqAmbiente').value = eq.ambiente || '';
+      state.trocaEquipamentoId = eq.id;
+      toast('Preencha o aparelho novo. O antigo será desativado ao salvar.', null, 5000);
+    }
+    let desativarArmado = false;
+    async function desativarEquipamento() {
+      const b = document.getElementById('btnDesativarEq');
+      if (!desativarArmado) {
+        desativarArmado = true; b.textContent = 'Toque de novo para confirmar';
+        setTimeout(() => { desativarArmado = false; b.textContent = 'Desativar'; }, 4000);
+        return;
+      }
+      desativarArmado = false; b.textContent = 'Desativar';
+      fecharModais();
+      await atualizarEquipamento(state.eqEditandoId, { ativo: false, desativado_em: new Date().toISOString() }, 'Aparelho desativado. O histórico foi mantido.');
+    }
+    async function reativarEquipamento(eqId) {
+      await atualizarEquipamento(eqId, { ativo: true, desativado_em: null }, 'Aparelho reativado.');
+    }
+
+    // ---- histórico do aparelho ----
+    function abrirHistorico(eqId) {
+      const eq = listaEquipamentosAchatada(true).find(e => e.id === eqId);
+      if (!eq) return;
+      const ms = (state.manutencoes || []).filter(m => m.equipamento_id === eqId)
+        .sort((a, b) => String(b.data_realizacao).localeCompare(String(a.data_realizacao)));
+      let html = `<div class="card"><strong>${esc(eq.ambiente)}</strong>
+        <div class="muted">${esc(eq.clienteNome)} • ${esc(eq.marca_modelo)} (${esc(eq.btus)} BTU)</div>
+        <div class="muted">QR #${esc(eq.codigo_qr)}${eq.numero_serie ? ' • Série ' + esc(eq.numero_serie) : ''}</div>
+        ${eq.proximo_retorno ? `<div style="margin-top:6px;">Próximo retorno: <strong>${fmtData(eq.proximo_retorno)}</strong></div>` : ''}</div>`;
+      html += ms.map(m => `
+        <div class="item-row"><div><strong>${fmtData(m.data_realizacao)}</strong>
+          <div class="muted">Retorno previsto: ${fmtData(m.data_retorno_prevista)}</div></div>
+          <div>${m.valor_cobrado != null ? 'R$ ' + Number(m.valor_cobrado).toFixed(2).replace('.', ',') : ''}</div></div>`).join('');
+      if (!ms.length) html += eq.ultima_manutencao
+        ? `<p class="muted">Última limpeza informada no cadastro: ${fmtData(eq.ultima_manutencao)} (sem atendimento registrado aqui).</p>`
+        : '<p class="muted">Nenhuma manutenção registrada ainda.</p>';
+      else if (eq.ultima_manutencao && !ms.some(m => m.data_realizacao === eq.ultima_manutencao) && eq.ultima_manutencao < ms[ms.length - 1].data_realizacao)
+        html += `<p class="muted">Limpeza anterior informada no cadastro: ${fmtData(eq.ultima_manutencao)}.</p>`;
+      document.getElementById('histConteudo').innerHTML = html;
+      document.getElementById('modalHistorico').classList.add('open');
+    }
 
     async function salvarClienteEquipamento() {
+      const existenteId = document.getElementById('cliExistente').value;
+      const novoCliente = !existenteId;
       const nome = document.getElementById('cliNome').value.trim();
-      const qr = document.getElementById('eqQr').value.trim().toUpperCase() || gerarCodigoQr();
-      if (!nome) return toast('Preencha o nome do cliente.');
+      if (novoCliente && !nome) return toast('Preencha o nome do cliente.');
+      const ultima = document.getElementById('eqUltima').value;
+      if (ultima && ultima > hojeISO()) return toast('A data da última limpeza não pode ser no futuro.');
 
-      const clienteId = gerarId();
+      const qr = document.getElementById('eqQr').value.trim().toUpperCase() || gerarCodigoQr();
+      const clienteId = existenteId || gerarId();
       const equipamentoId = gerarId();
-      const clienteDados = {
+      const desativarId = state.trocaEquipamentoId || null;
+      const clienteDados = novoCliente ? {
         tecnico_id: state.tecnico.id,
         tipo_pessoa: document.getElementById('cliTipo').value,
         nome_ou_razao: nome,
         documento: document.getElementById('cliDoc').value.trim(),
         telefone_whatsapp: document.getElementById('cliWhats').value.trim(),
         endereco: document.getElementById('cliEnd').value.trim()
-      };
+      } : null;
       const equipamentoDados = {
         tecnico_id: state.tecnico.id,
         cliente_id: clienteId,
@@ -846,22 +1056,38 @@
         marca_modelo: document.getElementById('eqModelo').value.trim() || 'Split Inverter',
         btus: Number(document.getElementById('eqBtu').value || 12000),
         gas_refrigerante: document.getElementById('eqGas').value.trim() || 'R410A',
-        ambiente: document.getElementById('eqAmbiente').value.trim() || 'Principal'
+        ambiente: document.getElementById('eqAmbiente').value.trim() || 'Principal',
+        numero_serie: document.getElementById('eqSerie').value.trim() || null,
+        ...(ultima ? { ultima_manutencao: ultima, proximo_retorno: addDias(ultima, 180), status_ciclo: 'em_dia' } : {})
       };
 
       try {
-        const { error: e1 } = await sb.from('clientes').insert({ id: clienteId, ...clienteDados });
-        if (e1) throw e1;
+        if (novoCliente) {
+          const { error: e1 } = await sb.from('clientes').insert({ id: clienteId, ...clienteDados });
+          if (e1) throw e1;
+        }
         const { error: e2 } = await sb.from('equipamentos').insert({ id: equipamentoId, ...equipamentoDados });
-        if (e2) { if (!ehErroDeRede(e2)) await sb.from('clientes').delete().eq('id', clienteId); throw e2; }
+        if (e2) { if (novoCliente && !ehErroDeRede(e2)) await sb.from('clientes').delete().eq('id', clienteId); throw e2; }
+        if (desativarId) await sb.from('equipamentos').update({ ativo: false, desativado_em: new Date().toISOString() }).eq('id', desativarId);
+        state.trocaEquipamentoId = null;
         fecharModais();
         await carregarClientesEquipamentos();
         renderTudo();
-        toast('Cliente e Etiqueta QR vinculados!');
+        toast(desativarId ? 'Aparelho novo cadastrado e o antigo foi desativado.' : (novoCliente ? 'Cliente e Etiqueta QR vinculados!' : 'Aparelho adicionado ao cliente!'));
       } catch (err) {
         if (!ehErroDeRede(err)) return toast('Erro ao salvar (esse código QR já existe? deixe o campo vazio para gerar outro): ' + err.message);
-        enfileirar('novo_cliente_equipamento', { clienteId, equipamentoId, cliente: clienteDados, equipamento: equipamentoDados });
-        state.clientes.unshift({ ...clienteDados, id: clienteId, equipamentos: [{ ...equipamentoDados, id: equipamentoId }] });
+        if (novoCliente) {
+          enfileirar('novo_cliente_equipamento', { clienteId, equipamentoId, cliente: clienteDados, equipamento: equipamentoDados });
+          state.clientes.unshift({ ...clienteDados, id: clienteId, equipamentos: [{ ...equipamentoDados, id: equipamentoId }] });
+        } else {
+          enfileirar('novo_equipamento', { equipamentoId, equipamento: equipamentoDados, desativarId });
+          const cli = state.clientes.find(c => c.id === clienteId);
+          if (cli) {
+            (cli.equipamentos = cli.equipamentos || []).push({ ...equipamentoDados, id: equipamentoId });
+            if (desativarId) cli.equipamentos.forEach(e => { if (e.id === desativarId) e.ativo = false; });
+          }
+        }
+        state.trocaEquipamentoId = null;
         fecharModais();
         renderTudo();
         toast('💾 Sem conexão — salvo no aparelho, será enviado quando a internet voltar.');
@@ -943,10 +1169,10 @@
       if (!ag) return;
       const nomeCliente = ag.clientes?.nome_ou_razao || ag.solicitante_nome || 'cliente';
       const whatsCliente = ag.clientes?.telefone_whatsapp || ag.solicitante_whatsapp || '';
-      const valorStr = window.prompt('Valor do orçamento (R$) para enviar ao cliente:');
-      if (!valorStr) return;
-      const valor = Number(valorStr.replace(',', '.'));
-      if (isNaN(valor) || valor < 0) return toast('Valor inválido.');
+      const r = await pedirValor({ titulo: 'Registrar orçamento', subtitulo: nomeCliente, rotulo: 'Valor do orçamento (R$)', comData: false });
+      if (!r) return;
+      const valor = parseValor(r.valor);
+      if (valor === null || Number.isNaN(valor) || valor < 0) return toast('Informe um valor válido para o orçamento.');
       await atualizarAgendamento(
         agId, { valor_orcamento: valor, status: 'aguardando_aprovacao' },
         'Orçamento registrado! Aguardando resposta do cliente.',
@@ -977,30 +1203,38 @@
 
     // ===================== CONCLUIR + CERTIFICADO =====================
     async function concluirERenovarCiclo(agendamentoId, equipamentoId, clienteId, valorSugerido) {
-      const valorStr = window.prompt('Valor cobrado neste atendimento (R$):', valorSugerido != null ? String(valorSugerido) : '');
-      if (valorStr === null) return; // cancelou: não registra nada
-      let valor = null;
-      if (valorStr.trim() !== '') {
-        valor = Number(valorStr.replace(',', '.'));
-        if (isNaN(valor) || valor < 0) return toast('Valor inválido. Nada foi registrado.');
-      }
-      if (!clienteId || clienteId === 'null') clienteId = listaEquipamentosAchatada().find(e => e.id === equipamentoId)?.clienteId;
+      const eq = listaEquipamentosAchatada(true).find(e => e.id === equipamentoId);
+      const r = await pedirValor({
+        titulo: 'Concluir atendimento',
+        subtitulo: eq ? `${eq.clienteNome} • ${eq.ambiente}` : '',
+        rotulo: 'Valor cobrado (R$) — pode deixar vazio',
+        valorInicial: valorSugerido != null ? String(valorSugerido).replace('.', ',') : '',
+        comData: true
+      });
+      if (!r) return; // cancelou: não registra nada
+      const valor = parseValor(r.valor);
+      if (Number.isNaN(valor) || (valor !== null && valor < 0)) return toast('Valor inválido. Nada foi registrado.');
+      const dataServico = r.data || hojeISO();
+      if (dataServico > hojeISO()) return toast('A data do serviço não pode ser no futuro.');
+
+      if (!clienteId || clienteId === 'null') clienteId = eq?.clienteId;
       if (!clienteId) return toast('Não achei o cliente deste aparelho.');
-      const hoje = hojeISO();
-      const retorno = addDias(hoje, 180);
+      const retorno = addDias(dataServico, 180);
       const manutencaoId = gerarId();
       const manutencaoDados = {
         tecnico_id: state.tecnico.id, cliente_id: clienteId, equipamento_id: equipamentoId,
-        data_realizacao: hoje, data_retorno_prevista: retorno, valor_cobrado: valor
+        data_realizacao: dataServico, data_retorno_prevista: retorno, valor_cobrado: valor
       };
-      const equipamentoCampos = { ultima_manutencao: hoje, proximo_retorno: retorno, status_ciclo: 'em_dia' };
+      // se o técnico lançou uma data mais antiga que a última limpeza, não "volta" o ciclo
+      const equipamentoCampos = (!eq || !eq.ultima_manutencao || dataServico >= eq.ultima_manutencao)
+        ? { ultima_manutencao: dataServico, proximo_retorno: retorno, status_ciclo: 'em_dia' }
+        : { status_ciclo: 'em_dia' };
       const payload = { manutencaoId, manutencaoDados, equipamentoId, equipamentoCampos, agendamentoId };
 
-      // Mesmo job da fila offline: confere o erro de CADA etapa e é seguro repetir (idempotente).
-      const r = await executarJobFila({ tipo: 'concluir_manutencao', payload });
-      if (r.ok) {
+      const res = await executarJobFila({ tipo: 'concluir_manutencao', payload });
+      if (res.ok) {
         await carregarTudoDoBanco();
-      } else if (ehErroDeRede(r.error)) {
+      } else if (ehErroDeRede(res.error)) {
         enfileirar('concluir_manutencao', payload);
         state.manutencoes.push({ ...manutencaoDados, id: manutencaoId });
         state.clientes.forEach(c => (c.equipamentos || []).forEach(e => { if (e.id === equipamentoId) Object.assign(e, equipamentoCampos); }));
@@ -1011,7 +1245,7 @@
         renderTudo();
         toast('💾 Sem conexão — manutenção salva no aparelho. O certificado abaixo já pode ser emitido normalmente.');
       } else {
-        return toast('Erro ao registrar manutenção: ' + ((r.error && r.error.message) || 'desconhecido'));
+        return toast('Erro ao registrar manutenção: ' + ((res.error && res.error.message) || 'desconhecido'));
       }
       emitirCertificadoAgrupado(clienteId, equipamentoId);
     }
@@ -1105,7 +1339,7 @@
       const nome = document.getElementById('pubClienteNome').value.trim();
       const whats = document.getElementById('pubClienteWhats').value.trim();
       const aceite = document.getElementById('pubAceiteTermos').checked;
-      if (!nome || whats.length < 8) return toast('Informe seu nome e WhatsApp válido.');
+      if (!nome || whats.replace(/\D/g, '').length < 10) return toast('Informe seu nome e um WhatsApp válido com DDD.');
       if (!aceite) return toast('É preciso aceitar os termos de atendimento.');
 
       const { data, error } = await sb.rpc('abrir_chamado_qr', {
