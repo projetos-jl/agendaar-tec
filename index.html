@@ -265,7 +265,7 @@
     <label>Código da Etiqueta QR</label><input id="eqQr" placeholder="Deixe vazio para gerar automaticamente">
     <label>Marca / Modelo / Tipo</label><input id="eqModelo">
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <div><label>Capacidade (BTU)</label><input id="eqBtu" type="number" value="12000"></div>
+      <div><label>Capacidade (BTU)</label><select id="eqBtu"><option value="7000">7.000 BTU</option><option value="7500">7.500 BTU</option><option value="9000">9.000 BTU</option><option value="12000" selected>12.000 BTU</option><option value="18000">18.000 BTU</option><option value="22000">22.000 BTU</option><option value="24000">24.000 BTU</option><option value="30000">30.000 BTU</option><option value="32000">32.000 BTU</option><option value="34000">34.000 BTU</option><option value="36000">36.000 BTU</option><option value="42000">42.000 BTU</option><option value="48000">48.000 BTU</option><option value="55000">55.000 BTU</option><option value="58000">58.000 BTU</option><option value="60000">60.000 BTU</option><option value="80000">80.000 BTU</option></select></div>
       <div><label>Gás Refrigerante</label><input id="eqGas" value="R410A"></div>
     </div>
     <label>Ambiente / Local</label><input id="eqAmbiente" placeholder="Ex: Salão 1, Recepção, Sala 2">
@@ -281,7 +281,7 @@
     <p class="muted" id="eqEdInfo"></p>
     <label>Marca / Modelo / Tipo</label><input id="eqEdModelo">
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <div><label>Capacidade (BTU)</label><input id="eqEdBtu" type="number"></div>
+      <div><label>Capacidade (BTU)</label><select id="eqEdBtu"><option value="7000">7.000 BTU</option><option value="7500">7.500 BTU</option><option value="9000">9.000 BTU</option><option value="12000" selected>12.000 BTU</option><option value="18000">18.000 BTU</option><option value="22000">22.000 BTU</option><option value="24000">24.000 BTU</option><option value="30000">30.000 BTU</option><option value="32000">32.000 BTU</option><option value="34000">34.000 BTU</option><option value="36000">36.000 BTU</option><option value="42000">42.000 BTU</option><option value="48000">48.000 BTU</option><option value="55000">55.000 BTU</option><option value="58000">58.000 BTU</option><option value="60000">60.000 BTU</option><option value="80000">80.000 BTU</option></select></div>
       <div><label>Gás Refrigerante</label><input id="eqEdGas"></div>
     </div>
     <label>Ambiente / Local</label><input id="eqEdAmbiente">
@@ -765,7 +765,7 @@
           <div style="margin-top:6px;"><span class="badge badge-cyan">#${esc(eq.codigo_qr)}</span>
             <span class="badge ${cls}">${sit}</span></div>
           <div style="display:flex; gap:8px; margin-top:12px;">
-            <button class="btn-primary btn-sm" onclick="concluirERenovarCiclo(null, '${esc(eq.id)}', '${esc(eq.clienteId)}')">Concluir & Certificado</button>
+            <button class="btn-primary btn-sm" onclick="concluirERenovarCiclo(null, '${esc(eq.id)}', '${esc(eq.clienteId)}')">Concluir atendimento</button>
           </div>
         </div>`;
       }).join('') || '<p class="muted">Nada vencendo nos próximos 30 dias.</p>';
@@ -836,7 +836,7 @@
           botoes = `
             ${ag.status !== 'a_caminho' ? `<button class="btn-outline btn-sm" onclick="marcarACaminho('${esc(ag.id)}')">A Caminho</button>` : ''}
             <button class="btn-outline btn-sm" onclick="continuarAmanha('${esc(ag.id)}')">Continuar Amanhã</button>
-            <button class="btn-primary btn-sm" onclick="concluirERenovarCiclo('${esc(ag.id)}', '${esc(ag.equipamento_id)}', ${cli}, ${val})">Concluir & Certificado</button>`;
+            <button class="btn-primary btn-sm" onclick="concluirERenovarCiclo('${esc(ag.id)}', '${esc(ag.equipamento_id)}', ${cli}, ${val})">Concluir atendimento</button>`;
         }
         const vencido = ag.data_agendada && ag.data_agendada < hoje && !['concluido', 'cancelado'].includes(ag.status);
         return `
@@ -874,7 +874,7 @@
             }).join('')}
             <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
               <button class="btn-outline btn-sm" onclick="abrirModalNovoCliente('${esc(c.id)}')">+ Aparelho</button>
-              <button class="btn-primary btn-sm" onclick="emitirCertificadoAgrupado('${esc(c.id)}')">Certificado PDF</button>
+              <button class="btn-outline btn-sm" onclick="emitirCertificadoAgrupado('${esc(c.id)}')">Emitir certificado</button>
             </div>
           </div>`).join('') || '<p class="muted">Nenhum cliente cadastrado ainda.</p>';
     }
@@ -964,7 +964,9 @@
       state.eqEditandoId = eqId;
       document.getElementById('eqEdInfo').textContent = `${eq.clienteNome} • QR #${eq.codigo_qr}`;
       document.getElementById('eqEdModelo').value = eq.marca_modelo || '';
-      document.getElementById('eqEdBtu').value = eq.btus || 12000;
+      const selBtu = document.getElementById('eqEdBtu');
+      if (eq.btus && ![...selBtu.options].some(o => Number(o.value) === Number(eq.btus))) selBtu.add(new Option(Number(eq.btus).toLocaleString('pt-BR') + ' BTU (atual)', eq.btus));
+      selBtu.value = eq.btus || 12000;
       document.getElementById('eqEdGas').value = eq.gas_refrigerante || '';
       document.getElementById('eqEdAmbiente').value = eq.ambiente || '';
       document.getElementById('eqEdSerie').value = eq.numero_serie || '';
@@ -1234,6 +1236,7 @@
       const res = await executarJobFila({ tipo: 'concluir_manutencao', payload });
       if (res.ok) {
         await carregarTudoDoBanco();
+        toast('✅ Atendimento concluído! Se precisar do certificado, toque aqui.', () => emitirCertificadoAgrupado(clienteId, equipamentoId), 9000);
       } else if (ehErroDeRede(res.error)) {
         enfileirar('concluir_manutencao', payload);
         state.manutencoes.push({ ...manutencaoDados, id: manutencaoId });
@@ -1243,11 +1246,10 @@
           if (ag) ag.status = 'concluido';
         }
         renderTudo();
-        toast('💾 Sem conexão — manutenção salva no aparelho. O certificado abaixo já pode ser emitido normalmente.');
+        toast('💾 Sem conexão — atendimento salvo no aparelho. Se precisar do certificado, toque aqui.', () => emitirCertificadoAgrupado(clienteId, equipamentoId), 9000);
       } else {
         return toast('Erro ao registrar manutenção: ' + ((res.error && res.error.message) || 'desconhecido'));
       }
-      emitirCertificadoAgrupado(clienteId, equipamentoId);
     }
 
     const SERVICOS_PADRAO = [
