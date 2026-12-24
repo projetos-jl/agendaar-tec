@@ -91,9 +91,10 @@
     .cert-table th { background: #F1F5F9; color: #0F172A; }
     .cert-aviso-legal { font-size: 0.7rem; color: #64748B; margin-top: 10px; border-top: 1px dashed #CBD5E1; padding-top: 8px; }
     .ins-banner { display:flex; align-items:center; gap:10px; padding:8px 12px; background:var(--card-elev); border-bottom:1px solid var(--border); color:var(--text); font:500 13px/1.3 Inter, sans-serif; }
-    .ins-banner span { flex:1; }
-    .ins-banner .btn-primary { width:auto; padding:7px 12px; font-size:13px; }
-    .ins-x { background:none; border:0; font-size:22px; line-height:1; color:var(--muted); cursor:pointer; }
+    .ins-banner span { flex:1 1 auto; min-width:0; }
+    .ins-banner button { width:auto; flex:0 0 auto; margin:0; white-space:nowrap; }
+    .ins-banner .btn-primary { padding:7px 14px; font-size:13px; }
+    .ins-banner .ins-x { background:none; border:0; box-shadow:none; padding:0 4px; font-size:22px; line-height:1; color:var(--muted); cursor:pointer; }
   </style>
 </head>
 <body>
@@ -1449,7 +1450,7 @@
       try { if (Number(localStorage.getItem('aat_ins')) > Date.now()) return; } catch (e) { /* ignora */ }
       const b = document.createElement('div');
       b.id = 'insBanner'; b.className = 'ins-banner';
-      b.innerHTML = '<span>📲 Instale o AgendaAr Tec no seu celular</span><button class="btn-primary btn-sm" onclick="insClick()">Instalar</button><button class="ins-x" aria-label="Fechar" onclick="insHide(14)">×</button>';
+      b.innerHTML = '<span>📲 Instale o app no seu celular</span><button class="btn-primary btn-sm" onclick="insClick()">Instalar</button><button class="ins-x" aria-label="Fechar" onclick="insHide(14)">×</button>';
       document.body.prepend(b);
     }
     async function insClick() {
