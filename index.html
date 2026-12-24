@@ -4,11 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#170F30" />
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AgendaAr Tec">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <title>AgendaAr Tec — Manutenção Inteligente</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="supabase.js"></script>
+  <script src="qrcode.min.js"></script>
   <style>
     :root {
       --bg: #170F30; --bg-grad-end: #2E1B5C; --card: #241A47; --card-elev: #2F2159;
@@ -84,6 +90,10 @@
     .cert-table th, .cert-table td { border: 1px solid #CBD5E1; padding: 8px; text-align: left; font-size: 0.78rem; }
     .cert-table th { background: #F1F5F9; color: #0F172A; }
     .cert-aviso-legal { font-size: 0.7rem; color: #64748B; margin-top: 10px; border-top: 1px dashed #CBD5E1; padding-top: 8px; }
+    .ins-banner { display:flex; align-items:center; gap:10px; padding:8px 12px; background:var(--card-elev); border-bottom:1px solid var(--border); color:var(--text); font:500 13px/1.3 Inter, sans-serif; }
+    .ins-banner span { flex:1; }
+    .ins-banner .btn-primary { width:auto; padding:7px 12px; font-size:13px; }
+    .ins-x { background:none; border:0; font-size:22px; line-height:1; color:var(--muted); cursor:pointer; }
   </style>
 </head>
 <body>
@@ -196,6 +206,11 @@
     </section>
 
     <section id="scrConta" class="screen">
+      <div class="card" id="cardInstalar" style="display:none;">
+        <strong>📲 Instalar o app</strong>
+        <p class="muted" style="margin:4px 0 10px;">Deixe o AgendaAr Tec na tela inicial do celular e use até sem sinal.</p>
+        <button class="btn-primary btn-sm" style="width:auto;" onclick="insClick()">Como instalar</button>
+      </div>
       <div class="card">
         <strong style="font-size:0.95rem;">Dados Profissionais (saem no Certificado)</strong>
         <p class="muted" style="margin-bottom:10px;">Teste: <span id="diasRestantesTexto">—</span></p>
@@ -311,6 +326,14 @@
       <button class="btn-outline" style="flex:1;" onclick="cancelarValor()">Cancelar</button>
       <button class="btn-primary" style="flex:1;" onclick="confirmarValor()">Confirmar</button>
     </div>
+  </div></div>
+
+  <!-- MODAL: COMO INSTALAR O APP -->
+  <div id="modalInstalar" class="modal"><div class="modal-sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><strong>Instalar o app</strong><button class="btn-outline btn-sm" onclick="fecharModais()">Fechar</button></div>
+    <div id="insPassos" style="line-height:1.6;"></div>
+    <p class="muted" style="font-size:12px; margin-top:12px;">Depois de instalar, abra pelo ícone novo na tela inicial e entre de novo com seu e-mail e senha. O app abre mesmo sem sinal: o que você registrar fica salvo e é enviado quando a internet voltar.</p>
+    <button class="btn-primary" style="margin-top:10px;" onclick="fecharModais()">Entendi</button>
   </div></div>
 
   <!-- MODAL: NOVO AGENDAMENTO (antes quebrado — agora existe) -->
@@ -639,13 +662,20 @@
 
     async function fazerLogout() {
       await sb.auth.signOut();
-      try { localStorage.removeItem('agendaar_acesso'); } catch (e) { /* ignora */ }
+      try { localStorage.removeItem('agendaar_acesso'); localStorage.removeItem(SNAP_KEY); } catch (e) { /* ignora */ }
       location.reload();
     }
 
     async function carregarTecnico(userId) {
       const { data, error } = await sb.from('tecnicos').select('*').eq('id', userId).maybeSingle();
-      if (error) { toast(ehErroDeRede(error) ? 'Sem conexão. Conecte-se à internet para abrir o app.' : 'Erro ao carregar perfil: ' + error.message, null, 6000); return; }
+      if (error) {
+        if (ehErroDeRede(error)) {
+          const snap = lerSnapshot(userId);
+          if (snap) return usarSnapshot(snap);
+          return toast('Sem conexão. Conecte-se à internet na primeira vez para abrir o app.', null, 6000);
+        }
+        return toast('Erro ao carregar perfil: ' + error.message, null, 6000);
+      }
       if (!data) { mostrarTelaCompletarPerfil(); return; }
       try { const { data: s } = await sb.auth.getSession(); state.authEmail = (s.session && s.session.user && s.session.user.email) || ''; } catch (e) { /* ignora */ }
       state.tecnico = data;
@@ -684,15 +714,38 @@
     }
 
     // ===================== DADOS DO TÉCNICO =====================
+    // Cópia dos últimos dados no aparelho: é o que aparece quando o app abre sem sinal.
+    const SNAP_KEY = 'aat_snapshot_v1';
+    function salvarSnapshot() {
+      try {
+        localStorage.setItem(SNAP_KEY, JSON.stringify({
+          uid: state.tecnico.id, quando: Date.now(), tecnico: state.tecnico, authEmail: state.authEmail || '',
+          clientes: state.clientes, agendamentos: state.agendamentos, manutencoes: state.manutencoes
+        }));
+      } catch (e) { /* aparelho sem espaço: ignora */ }
+    }
+    function lerSnapshot(uid) {
+      try { const s = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); return s && (!uid || s.uid === uid) ? s : null; } catch (e) { return null; }
+    }
+    function usarSnapshot(snap) {
+      Object.assign(state, { tecnico: snap.tecnico, authEmail: snap.authEmail, clientes: snap.clientes || [], agendamentos: snap.agendamentos || [], manutencoes: snap.manutencoes || [], dadosDeSnapshot: true });
+      mostrarApp();
+      renderTudo();
+      document.getElementById('offlineBar').style.display = 'block';
+      const q = new Date(snap.quando);
+      toast(`Sem conexão — mostrando os dados salvos em ${fmtData(isoLocal(q))} às ${String(q.getHours()).padStart(2, '0')}:${String(q.getMinutes()).padStart(2, '0')}.`, null, 6000);
+    }
     async function carregarTudoDoBanco() {
-      await Promise.all([carregarClientesEquipamentos(), carregarAgendamentos(), carregarManutencoes()]);
+      const r = await Promise.all([carregarClientesEquipamentos(), carregarAgendamentos(), carregarManutencoes()]);
+      if (r.every(Boolean)) { state.dadosDeSnapshot = false; salvarSnapshot(); }
       renderTudo();
     }
 
     async function carregarManutencoes() {
       const { data, error } = await sb.from('manutencoes').select('*');
-      if (error) { toast('Erro ao carregar manutenções: ' + error.message); return; }
+      if (error) { if (!ehErroDeRede(error)) toast('Erro ao carregar manutenções: ' + error.message); return false; }
       state.manutencoes = data || [];
+      return true;
     }
 
     function calcularFaturamentoMes() {
@@ -708,16 +761,18 @@
 
     async function carregarClientesEquipamentos() {
       const { data, error } = await sb.from('clientes').select('*, equipamentos(*)').order('criado_em', { ascending: false });
-      if (error) { toast('Erro ao carregar clientes: ' + error.message); return; }
+      if (error) { if (!ehErroDeRede(error)) toast('Erro ao carregar clientes: ' + error.message); return false; }
       state.clientes = data || [];
+      return true;
     }
 
     async function carregarAgendamentos() {
       const { data, error } = await sb.from('agendamentos')
         .select('*, equipamentos(ambiente, marca_modelo, codigo_qr), clientes(nome_ou_razao, telefone_whatsapp)')
         .order('data_agendada', { ascending: true });
-      if (error) { toast('Erro ao carregar agenda: ' + error.message); return; }
+      if (error) { if (!ehErroDeRede(error)) toast('Erro ao carregar agenda: ' + error.message); return false; }
       state.agendamentos = data || [];
+      return true;
     }
 
     function listaEquipamentosAchatada(incluirInativos = false) {
@@ -1376,11 +1431,48 @@
         <a class="btn btn-wa btn-sm" style="margin-top:10px; width:100%;" target="_blank" href="${waLink(data.tecnico_whatsapp, '')}">Falar com o Técnico via WhatsApp</a>`;
     }
 
+    // ===================== INSTALAR O APP (aviso discreto no topo) =====================
+    let insE = null;
+    const insStand = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const insIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const insInapp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|musical_ly/i.test(navigator.userAgent);
+    const insMob = insIos || /android/i.test(navigator.userAgent);
+    const insPublico = () => { const q = new URLSearchParams(location.search); return q.has('qr') || q.has('pedido'); };
+    function insHide(dias) {
+      try { localStorage.setItem('aat_ins', String(Date.now() + dias * 864e5)); } catch (e) { /* ignora */ }
+      const b = document.getElementById('insBanner'); if (b) b.remove();
+    }
+    function insShow() {
+      if (insStand() || insPublico()) return; // já instalado, ou é o cliente final olhando o QR
+      const card = document.getElementById('cardInstalar'); if (card) card.style.display = 'block';
+      if (!insMob || document.getElementById('insBanner')) return;
+      try { if (Number(localStorage.getItem('aat_ins')) > Date.now()) return; } catch (e) { /* ignora */ }
+      const b = document.createElement('div');
+      b.id = 'insBanner'; b.className = 'ins-banner';
+      b.innerHTML = '<span>📲 Instale o AgendaAr Tec no seu celular</span><button class="btn-primary btn-sm" onclick="insClick()">Instalar</button><button class="ins-x" aria-label="Fechar" onclick="insHide(14)">×</button>';
+      document.body.prepend(b);
+    }
+    async function insClick() {
+      if (insE) { insE.prompt(); const r = await insE.userChoice; insE = null; if (r.outcome === 'accepted') insHide(365); return; }
+      let passos;
+      if (insInapp) passos = 'Você abriu o link dentro de outro aplicativo (WhatsApp, Instagram...). Toque nos 3 pontinhos e escolha <strong>Abrir no navegador</strong> (Chrome no Android, Safari no iPhone). Depois toque em <strong>Instalar</strong>.';
+      else if (insIos) passos = '<ol style="margin-left:18px;"><li>Abra este link no <strong>Safari</strong>.</li><li>Toque no ícone de compartilhar ⬆️ (barra de baixo).</li><li>Role e toque em <strong>Adicionar à Tela de Início</strong>.</li><li>Toque em <strong>Adicionar</strong>.</li></ol>';
+      else if (insMob) passos = '<ol style="margin-left:18px;"><li>Toque nos 3 pontinhos ⋮ do navegador.</li><li>Toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li><li>Confirme em <strong>Instalar</strong>.</li></ol>';
+      else passos = 'No computador (Chrome ou Edge), clique no ícone de instalar na barra de endereço (à direita) ou no menu ⋮ e depois em <strong>Instalar AgendaAr Tec</strong>.';
+      document.getElementById('insPassos').innerHTML = passos;
+      document.getElementById('modalInstalar').classList.add('open');
+    }
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); insE = e; });
+    addEventListener('appinstalled', () => { insE = null; insHide(365); const c = document.getElementById('cardInstalar'); if (c) c.style.display = 'none'; });
+    setTimeout(insShow, 1500);
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+
     // ===================== INICIALIZAÇÃO =====================
     window.addEventListener('offline', () => document.getElementById('offlineBar').style.display = 'block');
-    window.addEventListener('online', () => {
+    window.addEventListener('online', async () => {
       document.getElementById('offlineBar').style.display = 'none';
-      processarFila();
+      await processarFila();
+      if (state.dadosDeSnapshot && state.tecnico) await carregarTudoDoBanco(); // trocou os dados salvos pelos do servidor
     });
     setInterval(processarFila, 30000); // tenta sincronizar a cada 30s, caso o evento 'online' não dispare
 
@@ -1391,8 +1483,10 @@
 
       document.getElementById('scrAuth').style.display = 'block';
       mudarAbaAuth('login');
+      if (!navigator.onLine) document.getElementById('offlineBar').style.display = 'block';
       const { data: { session } } = await sb.auth.getSession();
       if (session) await carregarTecnico(session.user.id);
+      else if (!navigator.onLine) { const snap = lerSnapshot(); if (snap) usarSnapshot(snap); } // sem sinal e sem poder renovar o login: mostra os dados salvos
       processarFila();
     })();
   </script>
