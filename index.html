@@ -323,6 +323,10 @@
     <label id="valRotulo"></label>
     <input id="valInput" inputmode="decimal" placeholder="Ex: 150,00">
     <div id="valBlocoData"><label>Data em que o serviço foi concluído</label><input id="valData" type="date"></div>
+    <div id="valBlocoFotos">
+      <label>Foto antes (opcional)</label><input id="valFotoAntes" type="file" accept="image/*">
+      <label>Foto depois (opcional)</label><input id="valFotoDepois" type="file" accept="image/*">
+    </div>
     <div style="display:flex; gap:8px; margin-top:12px;">
       <button class="btn-outline" style="flex:1;" onclick="cancelarValor()">Cancelar</button>
       <button class="btn-primary" style="flex:1;" onclick="confirmarValor()">Confirmar</button>
@@ -335,6 +339,12 @@
     <div id="insPassos" style="line-height:1.6;"></div>
     <p class="muted" style="font-size:12px; margin-top:12px;">Depois de instalar, abra pelo ícone novo na tela inicial e entre de novo com seu e-mail e senha. O app abre mesmo sem sinal: o que você registrar fica salvo e é enviado quando a internet voltar.</p>
     <button class="btn-primary" style="margin-top:10px;" onclick="fecharModais()">Entendi</button>
+  </div></div>
+
+  <!-- MODAL: VER FOTO -->
+  <div id="modalFoto" class="modal"><div class="modal-sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><strong>Foto do atendimento</strong><button class="btn-outline btn-sm" onclick="document.getElementById('modalFoto').classList.remove('open'); document.getElementById('fotoImg').removeAttribute('src');">Fechar</button></div>
+    <img id="fotoImg" alt="Foto do atendimento" style="width:100%; border-radius:12px;">
   </div></div>
 
   <!-- MODAL: NOVO AGENDAMENTO (antes quebrado — agora existe) -->
@@ -499,7 +509,7 @@
             const { error: e2 } = await sb.from('equipamentos').update(p.equipamentoCampos).eq('id', p.equipamentoId);
             if (e2) return { ok: false, error: e2 };
             if (p.agendamentoId) {
-              const { error: e3 } = await sb.from('agendamentos').update({ status: 'concluido' }).eq('id', p.agendamentoId);
+              const { error: e3 } = await sb.from('agendamentos').update({ status: 'concluido', prioridade_proximo_dia: false }).eq('id', p.agendamentoId);
               if (e3) return { ok: false, error: e3 };
             }
             return { ok: true };
@@ -814,6 +824,7 @@
         if (!eq.proximo_retorno) { sit = 'Sem manutenção registrada'; cls = 'badge-cyan'; }
         else if (eq.proximo_retorno < hoje) { sit = 'Vencido: ' + fmtData(eq.proximo_retorno); cls = 'badge-danger'; }
         else { sit = 'Retorno: ' + fmtData(eq.proximo_retorno); cls = 'badge-warn'; }
+        if (eq.status_ciclo === 'prorrogado') sit += ' (prorrogado)';
         return `
         <div class="card">
           <strong>${esc(eq.clienteNome)}</strong>
@@ -822,6 +833,7 @@
             <span class="badge ${cls}">${sit}</span></div>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button class="btn-primary btn-sm" onclick="concluirERenovarCiclo(null, '${esc(eq.id)}', '${esc(eq.clienteId)}')">Concluir atendimento</button>
+            ${eq.proximo_retorno && eq.status_ciclo !== 'prorrogado' ? `<button class="btn-outline btn-sm" onclick="prorrogarCiclo('${esc(eq.id)}', this)">Prorrogar +30 dias</button>` : ''}
           </div>
         </div>`;
       }).join('') || '<p class="muted">Nada vencendo nos próximos 30 dias.</p>';
@@ -875,8 +887,10 @@
     }
 
     function renderAgendaLista() {
-      const lista = filtrarAgendamentos(state.agendamentos);
       const hoje = hojeISO();
+      const abertos = ag => !['concluido', 'cancelado'].includes(ag.status);
+      const peso = ag => (ag.prioridade_proximo_dia && ag.data_agendada && ag.data_agendada <= hoje && abertos(ag)) ? 1 : 0;
+      const lista = filtrarAgendamentos(state.agendamentos).slice().sort((a, b) => peso(b) - peso(a));
       document.getElementById('listaAgenda').innerHTML = lista.map(ag => {
         const nomeCliente = ag.clientes?.nome_ou_razao || ag.solicitante_nome || 'Cliente';
         let botoes = '';
@@ -897,7 +911,9 @@
         const vencido = ag.data_agendada && ag.data_agendada < hoje && !['concluido', 'cancelado'].includes(ag.status);
         return `
         <div class="card">
-          <div style="display:flex; justify-content:space-between;"><strong>${esc(nomeCliente)}</strong><span class="badge ${vencido ? 'badge-danger' : 'badge-ok'}">${vencido ? 'Vencido' : esc(ag.turno || '-')}</span></div>
+          <div style="display:flex; justify-content:space-between;"><strong>${esc(nomeCliente)}</strong>${ag.prioridade_proximo_dia && abertos(ag)
+            ? `<span class="badge badge-warn">${ag.data_agendada && ag.data_agendada > hoje ? 'Continua amanhã' : '⭐ Continuar hoje'}</span>`
+            : `<span class="badge ${vencido ? 'badge-danger' : 'badge-ok'}">${vencido ? 'Vencido' : esc(ag.turno || '-')}</span>`}</div>
           <div class="muted">${esc(ag.tipo_servico)} • ${ag.data_agendada ? fmtData(ag.data_agendada) : 'Via QR'} • ${esc(STATUS_LABELS_AGENDA[ag.status] || ag.status)}${ag.origem === 'qr_publico' ? ' • veio do QR' : ''}</div>
           <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">${botoes}</div>
         </div>`;
@@ -979,12 +995,15 @@
         document.getElementById('valRotulo').textContent = rotulo;
         document.getElementById('valInput').value = valorInicial || '';
         document.getElementById('valBlocoData').style.display = comData ? 'block' : 'none';
+        document.getElementById('valBlocoFotos').style.display = comData ? 'block' : 'none';
+        document.getElementById('valFotoAntes').value = ''; document.getElementById('valFotoDepois').value = '';
         const dt = document.getElementById('valData'); dt.value = hojeISO(); dt.max = hojeISO();
         document.getElementById('modalValor').classList.add('open');
       });
     }
     function confirmarValor() {
-      const r = { valor: document.getElementById('valInput').value, data: document.getElementById('valData').value };
+      const r = { valor: document.getElementById('valInput').value, data: document.getElementById('valData').value,
+        antes: document.getElementById('valFotoAntes').files[0] || null, depois: document.getElementById('valFotoDepois').files[0] || null };
       document.getElementById('modalValor').classList.remove('open');
       if (valorResolve) valorResolve(r); valorResolve = null;
     }
@@ -1064,6 +1083,67 @@
       await atualizarEquipamento(eqId, { ativo: true, desativado_em: null }, 'Aparelho reativado.');
     }
 
+    // ---- fotos antes/depois (reduzidas no próprio celular antes de enviar) ----
+    async function comprimirImagem(file, maxLado = 1280, qualidade = 0.7) {
+      let fonte, w, h;
+      if (window.createImageBitmap) { fonte = await createImageBitmap(file); w = fonte.width; h = fonte.height; }
+      else {
+        fonte = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = URL.createObjectURL(file); });
+        w = fonte.naturalWidth; h = fonte.naturalHeight;
+      }
+      const esc = Math.min(1, maxLado / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * esc); c.height = Math.round(h * esc);
+      c.getContext('2d').drawImage(fonte, 0, 0, c.width, c.height);
+      return await new Promise((ok, erro) => c.toBlob(b => b ? ok(b) : erro(new Error('Não consegui reduzir a foto.')), 'image/jpeg', qualidade));
+    }
+    async function enviarFotoManutencao(manutId, lado, file) {
+      const blob = await comprimirImagem(file);
+      const path = `${state.tecnico.id}/${manutId}-${lado}.jpg`;
+      const { error } = await sb.storage.from('fotos-manutencao').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      if (error) throw error;
+      return path;
+    }
+    async function verFoto(path) {
+      const { data, error } = await sb.storage.from('fotos-manutencao').createSignedUrl(path, 300);
+      if (error || !data) return toast('Não consegui abrir a foto (sem sinal?).');
+      document.getElementById('fotoImg').src = data.signedUrl;
+      document.getElementById('modalFoto').classList.add('open');
+    }
+    async function anexarFoto(manutId, lado, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!navigator.onLine) return toast('Sem sinal. Adicione a foto quando a internet voltar.');
+      toast('Enviando foto...');
+      try {
+        const path = await enviarFotoManutencao(manutId, lado, file);
+        const campo = lado === 'antes' ? 'foto_antes_url' : 'foto_depois_url';
+        const { data, error } = await sb.from('manutencoes').update({ [campo]: path }).eq('id', manutId).select('id');
+        if (error) throw error;
+        if (!data || !data.length) return toast('Este atendimento ainda não sincronizou. Tente de novo em instantes.');
+        await carregarManutencoes();
+        const eqId = (state.manutencoes.find(m => m.id === manutId) || {}).equipamento_id;
+        if (eqId) abrirHistorico(eqId);
+        toast('Foto anexada.');
+      } catch (e) { toast('Erro ao enviar a foto: ' + (e.message || e)); }
+    }
+
+    // ---- prorrogar +30 dias (cliente não pôde fazer nos 180 dias) ----
+    const prorrogarArmado = {};
+    async function prorrogarCiclo(eqId, btn) {
+      const eq = listaEquipamentosAchatada().find(e => e.id === eqId);
+      if (!eq || !eq.proximo_retorno) return toast('Este aparelho ainda não tem retorno definido.');
+      if (eq.status_ciclo === 'prorrogado') return toast('Já prorrogado neste ciclo. Conclua o atendimento para começar um novo ciclo de 180 dias.', null, 5000);
+      if (!prorrogarArmado[eqId]) {
+        prorrogarArmado[eqId] = true; btn.textContent = 'Toque de novo: +30 dias';
+        setTimeout(() => { prorrogarArmado[eqId] = false; if (btn.isConnected) btn.textContent = 'Prorrogar +30 dias'; }, 4000);
+        return;
+      }
+      prorrogarArmado[eqId] = false;
+      const novo = addDias(eq.proximo_retorno, 30);
+      await atualizarEquipamento(eqId, { proximo_retorno: novo, status_ciclo: 'prorrogado' }, `Retorno prorrogado para ${fmtData(novo)}.`);
+    }
+
     // ---- histórico do aparelho ----
     function abrirHistorico(eqId) {
       const eq = listaEquipamentosAchatada(true).find(e => e.id === eqId);
@@ -1074,9 +1154,16 @@
         <div class="muted">${esc(eq.clienteNome)} • ${esc(eq.marca_modelo)} (${esc(eq.btus)} BTU)</div>
         <div class="muted">QR #${esc(eq.codigo_qr)}${eq.numero_serie ? ' • Série ' + esc(eq.numero_serie) : ''}</div>
         ${eq.proximo_retorno ? `<div style="margin-top:6px;">Próximo retorno: <strong>${fmtData(eq.proximo_retorno)}</strong></div>` : ''}</div>`;
+      const fotoBtn = (m, lado) => {
+        const path = m['foto_' + lado + '_url'], rot = lado === 'antes' ? 'Antes' : 'Depois';
+        return path
+          ? `<button class="btn-outline btn-sm" data-foto="${esc(path)}" onclick="verFoto(this.dataset.foto)">📷 ${rot}</button>`
+          : `<label class="btn-outline btn-sm" style="cursor:pointer;">＋ ${rot}<input type="file" accept="image/*" style="display:none;" onchange="anexarFoto('${esc(m.id)}', '${lado}', this)"></label>`;
+      };
       html += ms.map(m => `
         <div class="item-row"><div><strong>${fmtData(m.data_realizacao)}</strong>
-          <div class="muted">Retorno previsto: ${fmtData(m.data_retorno_prevista)}</div></div>
+          <div class="muted">Retorno previsto: ${fmtData(m.data_retorno_prevista)}</div>
+          <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">${fotoBtn(m, 'antes')}${fotoBtn(m, 'depois')}</div></div>
           <div>${m.valor_cobrado != null ? 'R$ ' + Number(m.valor_cobrado).toFixed(2).replace('.', ',') : ''}</div></div>`).join('');
       if (!ms.length) html += eq.ultima_manutencao
         ? `<p class="muted">Última limpeza informada no cadastro: ${fmtData(eq.ultima_manutencao)} (sem atendimento registrado aqui).</p>`
@@ -1254,8 +1341,8 @@
 
     async function continuarAmanha(agId) {
       await atualizarAgendamento(
-        agId, { status: 'em_andamento', prioridade_proximo_dia: true },
-        'Marcado para continuar amanhã — o ciclo de 180 dias não foi resetado.'
+        agId, { status: 'em_andamento', prioridade_proximo_dia: true, data_agendada: addDias(hojeISO(), 1) },
+        'Marcado para continuar amanhã — vai para o topo da agenda e o ciclo de 180 dias não foi resetado.'
       );
     }
 
@@ -1283,6 +1370,15 @@
         tecnico_id: state.tecnico.id, cliente_id: clienteId, equipamento_id: equipamentoId,
         data_realizacao: dataServico, data_retorno_prevista: retorno, valor_cobrado: valor
       };
+      if (r.antes || r.depois) {
+        if (!navigator.onLine) toast('Sem sinal: as fotos não foram anexadas. Adicione depois pelo Histórico do aparelho.', null, 6000);
+        else {
+          try {
+            if (r.antes) manutencaoDados.foto_antes_url = await enviarFotoManutencao(manutencaoId, 'antes', r.antes);
+            if (r.depois) manutencaoDados.foto_depois_url = await enviarFotoManutencao(manutencaoId, 'depois', r.depois);
+          } catch (e) { toast('Não consegui enviar as fotos. O atendimento será salvo; adicione as fotos depois pelo Histórico.', null, 6000); }
+        }
+      }
       // se o técnico lançou uma data mais antiga que a última limpeza, não "volta" o ciclo
       const equipamentoCampos = (!eq || !eq.ultima_manutencao || dataServico >= eq.ultima_manutencao)
         ? { ultima_manutencao: dataServico, proximo_retorno: retorno, status_ciclo: 'em_dia' }
@@ -1299,7 +1395,7 @@
         state.clientes.forEach(c => (c.equipamentos || []).forEach(e => { if (e.id === equipamentoId) Object.assign(e, equipamentoCampos); }));
         if (agendamentoId) {
           const ag = (state.agendamentos || []).find(a => a.id === agendamentoId);
-          if (ag) ag.status = 'concluido';
+          if (ag) { ag.status = 'concluido'; ag.prioridade_proximo_dia = false; }
         }
         renderTudo();
         toast('💾 Sem conexão — atendimento salvo no aparelho. Se precisar do certificado, toque aqui.', () => emitirCertificadoAgrupado(clienteId, equipamentoId), 9000);

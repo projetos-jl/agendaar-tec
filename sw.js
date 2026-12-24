@@ -1,7 +1,7 @@
 // Service worker do AgendaAr Tec: rede primeiro (sempre pega a versão nova); o cache só serve se estiver sem internet ou com sinal muito ruim.
 // Não mexe em nada fora do próprio site (Supabase etc.).
 // IMPORTANTE: sempre que mudar o index.html, troque o número da versão abaixo (aat-v1 -> aat-v2 ...) e suba este arquivo junto.
-const V = 'aat-v2';
+const V = 'aat-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './supabase.js', './qrcode.min.js', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
