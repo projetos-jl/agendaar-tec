@@ -292,6 +292,8 @@
       <p style="text-align:justify; margin-bottom:10px;" id="certTextoLegal"></p>
       <p><strong>DATA DE REALIZAÇÃO DO SERVIÇO:</strong> <span id="certDataServico"></span></p>
       <table class="cert-table"><thead><tr><th>Identificação do Equipamento / Gás</th><th>Ambiente</th><th>Carga Térmica</th></tr></thead><tbody id="certTabelaEquipamentos"></tbody></table>
+      <p style="margin:10px 0 2px;"><strong>SERVIÇOS EXECUTADOS:</strong></p>
+      <ul id="certServicos" style="margin:0 0 8px 18px;"></ul>
       <p style="margin:10px 0; padding:8px; background:#F1F5F9; border-left:4px solid #18A8D8;"><strong>DATA PREVISTA PARA RETORNO (CICLO 180 DIAS):</strong> <span id="certDataRetorno"></span></p>
       <div style="margin-top:20px; text-align:center; border-top:1px solid #94A3B8; padding-top:8px; font-size:0.74rem;">
         <strong id="certAssinaturaNome"></strong><br><span id="certAssinaturaDados"></span>
@@ -1014,24 +1016,47 @@
       emitirCertificadoAgrupado(clienteId, equipamentoId);
     }
 
+    const SERVICOS_PADRAO = [
+      'Higienização completa de filtros, serpentina, turbina e bandeja de dreno',
+      'Verificação de rendimento térmico, corrente elétrica e estanqueidade',
+      'Testes operacionais gerais'
+    ];
+
     function emitirCertificadoAgrupado(clienteId, eqUnicoId = null) {
       const cliente = state.clientes.find(c => c.id === clienteId);
       if (!cliente) return toast('Cliente não encontrado para gerar certificado.');
-      const eqs = eqUnicoId ? (cliente.equipamentos || []).filter(e => e.id === eqUnicoId) : (cliente.equipamentos || []);
+      const todos = cliente.equipamentos || [];
 
-      const hojeFmt = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
-      const retFmt = new Date(Date.now() + 180 * 86400000).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
+      // Última manutenção concluída de cada aparelho (a data do certificado é a do serviço, nunca a de hoje)
+      const ultima = {};
+      (state.manutencoes || []).forEach(m => {
+        if (!todos.some(e => e.id === m.equipamento_id)) return;
+        const atual = ultima[m.equipamento_id];
+        if (!atual || m.data_realizacao > atual.data_realizacao) ultima[m.equipamento_id] = m;
+      });
+      const candidatos = (eqUnicoId ? todos.filter(e => e.id === eqUnicoId) : todos).filter(e => ultima[e.id]);
+      if (!candidatos.length) return toast('Ainda não há manutenção concluída para gerar o certificado.');
+
+      // Agrupado: só entram os aparelhos concluídos no mesmo dia (o mais recente)
+      const dataServico = candidatos.map(e => ultima[e.id].data_realizacao).sort().pop();
+      const eqs = candidatos.filter(e => ultima[e.id].data_realizacao === dataServico);
+      const manut = ultima[eqs[0].id];
+      const dataRetorno = manut.data_retorno_prevista || addDias(dataServico, 180);
+      const fmtLonga = iso => new Date(iso + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
+      const servicos = (manut.servicos_executados && manut.servicos_executados.length) ? manut.servicos_executados : SERVICOS_PADRAO;
+      const emailTec = state.tecnico.email || state.authEmail || '';
 
       document.getElementById('certTecNome').textContent = (state.tecnico.nome_completo || 'TÉCNICO RESPONSÁVEL').toUpperCase();
-      document.getElementById('certCodigo').textContent = `Registro #${eqs[0]?.codigo_qr || 'CERT'} • ${new Date().getFullYear()}`;
-      document.getElementById('certDataServico').textContent = hojeFmt;
-      document.getElementById('certDataRetorno').textContent = retFmt;
+      document.getElementById('certCodigo').textContent = `Registro #${eqs[0].codigo_qr} • ${dataServico.slice(0, 4)}`;
+      document.getElementById('certDataServico').textContent = fmtLonga(dataServico);
+      document.getElementById('certDataRetorno').textContent = fmtLonga(dataRetorno);
       document.getElementById('certTextoLegal').innerHTML = `Certifico, para os devidos fins de comprovação técnica, que o(s) equipamento(s) de climatização da empresa/cliente <strong>${esc(cliente.nome_ou_razao)}</strong>, inscrita no CPF/CNPJ nº <strong>${esc(cliente.documento || 'não informado')}</strong>, localizada em <strong>${esc(cliente.endereco || 'endereço cadastrado')}</strong>, passou(aram) por manutenção preventiva conforme orientações técnicas e manuais dos fabricantes, em conformidade com a <strong>Lei nº 13.589/2018</strong>.`;
       document.getElementById('certTabelaEquipamentos').innerHTML = eqs.map((e, i) => `<tr><td>${i + 1}. ${esc(e.marca_modelo)} (Gás ${esc(e.gas_refrigerante)}) • QR #${esc(e.codigo_qr)}</td><td>${esc(e.ambiente)}</td><td>${esc(e.btus)} BTU</td></tr>`).join('');
+      document.getElementById('certServicos').innerHTML = servicos.map(s => `<li>${esc(s)}</li>`).join('');
       document.getElementById('certAssinaturaNome').textContent = (state.tecnico.nome_completo || '').toUpperCase();
-      document.getElementById('certAssinaturaDados').textContent = `CPF/CNPJ: ${state.tecnico.documento_fiscal || ''} • ${state.tecnico.endereco || ''} • Fone: ${state.tecnico.telefone_whatsapp || ''}`;
+      document.getElementById('certAssinaturaDados').textContent = `CPF/CNPJ: ${state.tecnico.documento_fiscal || ''} • ${state.tecnico.endereco || ''} • Fone: ${state.tecnico.telefone_whatsapp || ''}${emailTec ? ' • E-mail: ' + emailTec : ''}`;
 
-      const msgWa = `Olá ${cliente.nome_ou_razao}! Segue o Certificado de Manutenção Preventiva com próximo retorno previsto para ${retFmt}.`;
+      const msgWa = `Olá ${cliente.nome_ou_razao}! Segue o Certificado de Manutenção Preventiva do serviço realizado em ${fmtData(dataServico)}, com próximo retorno previsto para ${fmtData(dataRetorno)}.`;
       document.getElementById('btnEnviarCertWa').onclick = () => window.open(waLink(cliente.telefone_whatsapp, msgWa), '_blank');
       document.getElementById('modalCertificado').classList.add('open');
     }
