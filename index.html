@@ -106,7 +106,7 @@
 
   <!-- ================= TELA DE LOGIN / CADASTRO DO TÉCNICO ================= -->
   <div id="scrAuth" class="container" style="display:none;">
-    <header><div class="brand"><img class="brand-logo grande" src="logo-completa.png" alt="AgendaAr Tec — Manutenção Inteligente"></div></header>
+    <header><div class="brand"><img class="brand-logo grande" src="logo-completa.png" alt="AgendaAr Tec — Manutenção Inteligente" onclick="toqueRodapeAdmin()"></div></header>
     <div class="card">
       <strong style="font-size:1rem;">Comece seu Teste Grátis</strong>
       <p class="muted" style="margin:4px 0 14px;">30 dias grátis, sem cartão de crédito.</p>
@@ -346,10 +346,23 @@
     </div>
   </div></div>
 
-  <!-- MODAL: PAINEL ADMIN (5 toques no rodapé; só abre para administrador) -->
+  <!-- MODAL: ACESSO DO ADMINISTRADOR (5 toques na logo) -->
+  <div id="modalAdminLogin" class="modal"><div class="modal-sheet">
+    <strong>Acesso do administrador</strong>
+    <p class="muted" style="margin:4px 0 8px;">Entre com o e-mail e a senha de administrador.</p>
+    <label>E-mail</label><input id="admEmail" type="email" autocomplete="username" autocapitalize="off">
+    <label>Senha</label><input id="admSenha" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')admLogin()">
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn-outline" style="flex:1;" onclick="admFechar()">Cancelar</button>
+      <button class="btn-primary" id="admBtnEntrar" style="flex:1;" onclick="admLogin()">Entrar</button>
+    </div>
+  </div></div>
+
+  <!-- MODAL: PAINEL ADMIN -->
   <div id="modalAdmin" class="modal"><div class="modal-sheet">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Painel Admin — Técnicos</strong><button class="btn-outline btn-sm" style="width:auto;" onclick="fecharModais()">Fechar</button></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Painel do administrador</strong><button class="btn-outline btn-sm" style="width:auto;" onclick="admFechar()">Sair</button></div>
     <p class="muted" style="margin-bottom:8px;">Confirme o Pix no seu banco e então some os dias. A renovação soma a partir do vencimento atual (ou de hoje, se já venceu).</p>
+    <button class="btn-outline btn-sm" style="width:auto; margin-bottom:8px;" onclick="admRecarregar()">Atualizar</button>
     <div id="adminLista"></div>
   </div></div>
 
@@ -1518,28 +1531,71 @@
     }
 
     // ===================== PAINEL ADMIN =====================
-    let toquesAdmin = 0, ultimoToqueAdmin = 0;
+    // 5 toques seguidos na logo abrem uma tela de e-mail e senha do administrador.
+    // O login do admin usa um cliente separado, só em memória: não mexe na sessão do técnico
+    // e some ao fechar o painel. Quem é admin é decidido no banco (tabela "admins").
+    let toquesAdmin = 0, ultimoToqueAdmin = 0, admSB = null;
     function toqueRodapeAdmin() {
       const agora = Date.now();
-      toquesAdmin = (agora - ultimoToqueAdmin > 3000) ? 1 : toquesAdmin + 1; // toques precisam ser seguidos
+      toquesAdmin = (agora - ultimoToqueAdmin > 2500) ? 1 : toquesAdmin + 1; // toques precisam ser seguidos
       ultimoToqueAdmin = agora;
       if (toquesAdmin < 5) return;
       toquesAdmin = 0;
-      if (state.tecnico?.is_admin) abrirPainelAdmin();
-      else toast('Esta conta não é administradora.');
+      admEntrar();
     }
-    async function abrirPainelAdmin() {
-      const box = document.getElementById('adminLista');
-      box.innerHTML = '<p class="muted">Carregando...</p>';
+    function admEntrar() {
+      fecharModais();
+      document.getElementById('admSenha').value = '';
+      document.getElementById('modalAdminLogin').classList.add('open');
+    }
+    function admFechar() {
+      if (admSB) { try { admSB.auth.signOut({ scope: 'local' }); } catch (_e) {} }
+      admSB = null;
+      document.getElementById('admSenha').value = '';
+      document.getElementById('adminLista').innerHTML = '';
+      fecharModais();
+    }
+    async function admLogin() {
+      const email = document.getElementById('admEmail').value.trim().toLowerCase();
+      const senha = document.getElementById('admSenha').value;
+      if (!email || !senha) return toast('Preencha e-mail e senha.');
+      const btn = document.getElementById('admBtnEntrar');
+      btn.disabled = true;
+      try {
+        admSB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'aat-adm-mem' }
+        });
+        const { error } = await admSB.auth.signInWithPassword({ email, password: senha });
+        if (error) { admSB = null; return toast('E-mail ou senha incorretos.'); }
+        const { data, error: e2 } = await admSB.rpc('admin_listar_tecnicos');
+        if (e2) {
+          try { await admSB.auth.signOut({ scope: 'local' }); } catch (_e) {}
+          admSB = null;
+          return toast('Esta conta não é administradora.');
+        }
+        document.getElementById('admSenha').value = '';
+        admRender(data || []);
+      } catch (_e) {
+        admSB = null;
+        toast('Sem conexão. Tente de novo quando tiver internet.');
+      } finally { btn.disabled = false; }
+    }
+    async function admRecarregar() {
+      if (!admSB) return;
+      const { data, error } = await admSB.rpc('admin_listar_tecnicos');
+      if (error) return toast('Não foi possível atualizar: ' + error.message);
+      admRender(data || []);
+    }
+    function admRender(lista) {
+      fecharModais();
       document.getElementById('modalAdmin').classList.add('open');
-      const { data, error } = await sb.rpc('admin_listar_tecnicos');
-      if (error) { box.innerHTML = ''; return toast('Erro no painel: ' + error.message); }
-      box.innerHTML = (data || []).map(t => {
+      document.getElementById('adminLista').innerHTML = lista.map(t => {
         const dias = Math.ceil((new Date(t.vencimento_em) - Date.now()) / 86400000);
         const cor = dias > 0 ? '#2DD4BF' : '#F87171';
         const zap = String(t.telefone_whatsapp || '').replace(/\D/g, '');
         return `<div class="card" style="margin:0 0 8px;">
-          <strong>${esc(t.nome_completo)}</strong>${t.is_admin ? ' <span class="badge badge-cyan">admin</span>' : ''}
+          <strong>${esc(t.nome_completo)}</strong>
+          <p class="muted" style="margin:2px 0;">${esc(t.email || '')}</p>
           <p class="muted" style="margin:2px 0;">${esc(t.cidade || '')}/${esc(t.uf || '')} • ${zap ? `<a href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}" target="_blank" style="color:#2DD4BF;">${esc(t.telefone_whatsapp)}</a>` : 'sem WhatsApp'}</p>
           <p style="margin:2px 0 8px; color:${cor};">${dias > 0 ? dias + ' dias restantes' : 'Vencida há ' + Math.abs(dias) + ' dias'} (${new Date(t.vencimento_em).toLocaleDateString('pt-BR')})</p>
           <div style="display:flex; gap:8px;">
@@ -1549,6 +1605,7 @@
       }).join('') || '<p class="muted">Nenhum técnico cadastrado.</p>';
     }
     async function adminRenovar(tecnicoId, dias, btn) {
+      if (!admSB) return;
       // dois toques em vez de janelinha do navegador: o 1º pede confirmação, o 2º aplica
       if (btn && btn.dataset.ok !== '1') {
         const txt = btn.textContent;
@@ -1556,14 +1613,14 @@
         setTimeout(() => { btn.dataset.ok = ''; btn.textContent = txt; }, 4000);
         return;
       }
-      const { error } = await sb.rpc('admin_renovar_assinatura', { p_tecnico_id: tecnicoId, p_dias: dias });
+      const { error } = await admSB.rpc('admin_renovar_assinatura', { p_tecnico_id: tecnicoId, p_dias: dias });
       if (error) return toast('Erro ao renovar: ' + error.message);
       toast(`+${dias} dias aplicados.`);
-      if (tecnicoId === state.tecnico.id) {
+      if (state.tecnico && tecnicoId === state.tecnico.id) {
         const { data } = await sb.from('tecnicos').select('*').eq('id', tecnicoId).single();
         if (data) { state.tecnico = data; renderTudo(); }
       }
-      abrirPainelAdmin();
+      admRecarregar();
     }
 
     // ===================== FLUXO PÚBLICO (VIA QR) =====================
