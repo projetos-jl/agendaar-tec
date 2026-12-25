@@ -159,6 +159,11 @@
 
   <!-- ================= ÁREA DO TÉCNICO ================= -->
   <div id="appTecnico" class="container" style="display:none;">
+    <div id="barraAssinatura" class="card" style="display:none; border:1px solid #F87171; background:#2A1220;">
+      <strong style="color:#F87171;">🔒 Modo Leitura — assinatura vencida</strong>
+      <p class="muted" style="margin:4px 0 8px;">Você continua vendo clientes, aparelhos e histórico. Para cadastrar novos aparelhos, agendar, concluir serviços e emitir certificados, renove a assinatura.</p>
+      <button class="btn-primary btn-sm" style="width:auto;" onclick="renovarAssinatura()">Renovar assinatura</button>
+    </div>
     <header>
       <div class="brand"><div class="brand-icon logo"></div><div><h1>AgendaAr Tec</h1><span>Manutenção Inteligente</span></div></div>
       <span id="trialBadge" class="badge badge-cyan">—</span>
@@ -211,6 +216,12 @@
         <strong>📲 Instalar o app</strong>
         <p class="muted" style="margin:4px 0 10px;">Deixe o AgendaAr Tec na tela inicial do celular e use até sem sinal.</p>
         <button class="btn-primary btn-sm" style="width:auto;" onclick="insClick()">Como instalar</button>
+      </div>
+      <div class="card">
+        <strong style="font-size:0.95rem;">Minha Assinatura</strong>
+        <p class="muted" style="margin:6px 0 4px;">Situação: <strong id="assStatus">—</strong></p>
+        <p class="muted" style="margin:0 0 10px;">Vence em: <span id="assVenc">—</span></p>
+        <button class="btn-outline btn-sm" style="width:auto;" onclick="renovarAssinatura()">Renovar / Falar com o suporte</button>
       </div>
       <div class="card">
         <strong style="font-size:0.95rem;">Dados Profissionais (saem no Certificado)</strong>
@@ -331,6 +342,13 @@
       <button class="btn-outline" style="flex:1;" onclick="cancelarValor()">Cancelar</button>
       <button class="btn-primary" style="flex:1;" onclick="confirmarValor()">Confirmar</button>
     </div>
+  </div></div>
+
+  <!-- MODAL: PAINEL ADMIN (5 toques no rodapé; só abre para administrador) -->
+  <div id="modalAdmin" class="modal"><div class="modal-sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Painel Admin — Técnicos</strong><button class="btn-outline btn-sm" style="width:auto;" onclick="fecharModais()">Fechar</button></div>
+    <p class="muted" style="margin-bottom:8px;">Confirme o Pix no seu banco e então some os dias. A renovação soma a partir do vencimento atual (ou de hoje, se já venceu).</p>
+    <div id="adminLista"></div>
   </div></div>
 
   <!-- MODAL: COMO INSTALAR O APP -->
@@ -804,6 +822,8 @@
         document.getElementById('diasRestantesTexto').textContent = dias > 0 ? `${dias} dias restantes` : 'expirado';
       }
 
+      atualizarAssinaturaUI();
+
       const saudacao = document.getElementById('saudacaoTecnico');
       if (saudacao) saudacao.textContent = `Olá, ${(state.tecnico?.nome_completo || '').split(' ')[0] || 'Técnico'}`;
 
@@ -969,6 +989,7 @@
 
     // ===================== CADASTRO DE CLIENTE + CENTRAL =====================
     function abrirModalNovoCliente(clienteId) {
+      if (!clienteId && !exigirAssinatura()) return;
       ['cliNome', 'cliDoc', 'cliWhats', 'cliEnd', 'eqQr', 'eqModelo', 'eqAmbiente', 'eqSerie', 'eqUltima'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('eqBtu').value = '12000';
       document.getElementById('eqGas').value = 'R410A';
@@ -1241,6 +1262,7 @@
 
     // ===================== AGENDAMENTO (bug corrigido) =====================
     function abrirModalNovoAgendamento() {
+      if (!exigirAssinatura()) return;
       const sel = document.getElementById('agEquipamentoId');
       const eqs = listaEquipamentosAchatada();
       if (eqs.length === 0) { toast('Cadastre um cliente e uma central antes de agendar.'); return; }
@@ -1348,6 +1370,7 @@
 
     // ===================== CONCLUIR + CERTIFICADO =====================
     async function concluirERenovarCiclo(agendamentoId, equipamentoId, clienteId, valorSugerido) {
+      if (!exigirAssinatura()) return;
       const eq = listaEquipamentosAchatada(true).find(e => e.id === equipamentoId);
       const r = await pedirValor({
         titulo: 'Concluir atendimento',
@@ -1411,6 +1434,7 @@
     ];
 
     function emitirCertificadoAgrupado(clienteId, eqUnicoId = null) {
+      if (!exigirAssinatura()) return;
       const cliente = state.clientes.find(c => c.id === clienteId);
       if (!cliente) return toast('Cliente não encontrado para gerar certificado.');
       const todos = cliente.equipamentos || [];
@@ -1463,10 +1487,78 @@
       toast('Dados profissionais salvos!');
     }
 
+    // ===================== ASSINATURA / MODO LEITURA =====================
+    // Número do WhatsApp que recebe pedidos de renovação (só dígitos, com 55 + DDD). Preencha o seu aqui:
+    const WHATSAPP_RENOVACAO = '';
+
+    // Só serve para avisar o técnico. Quem bloqueia de verdade é o banco (regra de segurança no Supabase).
+    function assinaturaAtiva() {
+      const v = state.tecnico?.vencimento_em;
+      return !v || new Date(v) > new Date();
+    }
+    function exigirAssinatura() {
+      if (assinaturaAtiva()) return true;
+      toast('Assinatura vencida: o app está em Modo Leitura. Renove para continuar.');
+      return false;
+    }
+    function atualizarAssinaturaUI() {
+      const ativa = assinaturaAtiva();
+      const barra = document.getElementById('barraAssinatura');
+      if (barra) barra.style.display = ativa ? 'none' : 'block';
+      const st = document.getElementById('assStatus'), vc = document.getElementById('assVenc');
+      if (st) { st.textContent = ativa ? 'Ativa' : 'Vencida (Modo Leitura)'; st.style.color = ativa ? '#2DD4BF' : '#F87171'; }
+      if (vc && state.tecnico?.vencimento_em) vc.textContent = new Date(state.tecnico.vencimento_em).toLocaleDateString('pt-BR');
+    }
+    function renovarAssinatura() {
+      if (!WHATSAPP_RENOVACAO) return toast('Contato de renovação ainda não configurado. Fale com o suporte do AgendaAr Tec.');
+      const msg = `Olá! Quero renovar minha assinatura do AgendaAr Tec. Meu e-mail de login: ${state.tecnico?.email || ''}`;
+      window.open(waLink(WHATSAPP_RENOVACAO, msg), '_blank');
+    }
+
+    // ===================== PAINEL ADMIN =====================
     let toquesAdmin = 0;
     function toqueRodapeAdmin() {
       toquesAdmin++;
-      if (toquesAdmin >= 5) { toquesAdmin = 0; toast('Painel Admin ainda não existe nesta versão (fica para quando tiver mais de 1 técnico).'); }
+      if (toquesAdmin < 5) return;
+      toquesAdmin = 0;
+      if (state.tecnico?.is_admin) abrirPainelAdmin(); // quem não é admin não vê nada acontecer
+    }
+    async function abrirPainelAdmin() {
+      const box = document.getElementById('adminLista');
+      box.innerHTML = '<p class="muted">Carregando...</p>';
+      document.getElementById('modalAdmin').classList.add('open');
+      const { data, error } = await sb.rpc('admin_listar_tecnicos');
+      if (error) { box.innerHTML = ''; return toast('Erro no painel: ' + error.message); }
+      box.innerHTML = (data || []).map(t => {
+        const dias = Math.ceil((new Date(t.vencimento_em) - Date.now()) / 86400000);
+        const cor = dias > 0 ? '#2DD4BF' : '#F87171';
+        const zap = String(t.telefone_whatsapp || '').replace(/\D/g, '');
+        return `<div class="card" style="margin:0 0 8px;">
+          <strong>${esc(t.nome_completo)}</strong>${t.is_admin ? ' <span class="badge badge-cyan">admin</span>' : ''}
+          <p class="muted" style="margin:2px 0;">${esc(t.cidade || '')}/${esc(t.uf || '')} • ${zap ? `<a href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}" target="_blank" style="color:#2DD4BF;">${esc(t.telefone_whatsapp)}</a>` : 'sem WhatsApp'}</p>
+          <p style="margin:2px 0 8px; color:${cor};">${dias > 0 ? dias + ' dias restantes' : 'Vencida há ' + Math.abs(dias) + ' dias'} (${new Date(t.vencimento_em).toLocaleDateString('pt-BR')})</p>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-primary btn-sm" onclick="adminRenovar('${t.id}', 30, this)">+30 dias</button>
+            <button class="btn-outline btn-sm" onclick="adminRenovar('${t.id}', 90, this)">+90 dias</button>
+          </div></div>`;
+      }).join('') || '<p class="muted">Nenhum técnico cadastrado.</p>';
+    }
+    async function adminRenovar(tecnicoId, dias, btn) {
+      // dois toques em vez de janelinha do navegador: o 1º pede confirmação, o 2º aplica
+      if (btn && btn.dataset.ok !== '1') {
+        const txt = btn.textContent;
+        btn.dataset.ok = '1'; btn.textContent = 'Pix caiu? Toque p/ confirmar';
+        setTimeout(() => { btn.dataset.ok = ''; btn.textContent = txt; }, 4000);
+        return;
+      }
+      const { error } = await sb.rpc('admin_renovar_assinatura', { p_tecnico_id: tecnicoId, p_dias: dias });
+      if (error) return toast('Erro ao renovar: ' + error.message);
+      toast(`+${dias} dias aplicados.`);
+      if (tecnicoId === state.tecnico.id) {
+        const { data } = await sb.from('tecnicos').select('*').eq('id', tecnicoId).single();
+        if (data) { state.tecnico = data; renderTudo(); }
+      }
+      abrirPainelAdmin();
     }
 
     // ===================== FLUXO PÚBLICO (VIA QR) =====================
