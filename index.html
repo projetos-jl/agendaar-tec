@@ -13,6 +13,7 @@
   <title>AgendaAr Tec — Manutenção Inteligente</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
   <script src="supabase.js"></script>
   <script src="qrcode.min.js"></script>
   <style>
@@ -123,6 +124,7 @@
       <label>Código Promocional (Opcional)</label>
       <input id="testeCupom" placeholder="Você tem algum cupom promocional?">
       <p class="promo-hint">🎁 +15 dias de bônus com cupom válido!</p>
+      <div id="cfTeste" style="margin:12px 0; min-height:65px;"></div>
       <button class="btn-primary" onclick="ativarTesteGratis()">Ativar Teste de 30 Dias</button>
       <button class="btn-link" onclick="toggleLoginExistente()" style="margin-top:8px; text-align:center;">Já tem conta? Entrar</button>
     </div>
@@ -135,6 +137,7 @@
       <input id="authEmail" type="email" placeholder="seuemail@exemplo.com">
       <label>Senha</label>
       <input id="authSenha" type="password" placeholder="Mínimo 6 caracteres">
+      <div id="cfLogin" style="margin:12px 0; min-height:65px;"></div>
       <button class="btn-primary" id="authSubmitBtn" onclick="fazerLogin()">Entrar</button>
       <button class="btn-link" onclick="recuperarSenha()" style="margin-top:8px;">Esqueci minha senha</button>
     </div>
@@ -164,7 +167,7 @@
     <div id="barraAssinatura" class="card" style="display:none; border:1px solid #F87171; background:#2A1220;">
       <strong style="color:#F87171;">🔒 Modo Leitura — assinatura vencida</strong>
       <p class="muted" style="margin:4px 0 8px;">Você continua vendo clientes, aparelhos e histórico. Para cadastrar novos aparelhos, agendar, concluir serviços e emitir certificados, renove a assinatura.</p>
-      <button class="btn-primary btn-sm" style="width:auto;" onclick="renovarAssinatura()">Renovar assinatura</button>
+      <button class="btn-primary btn-sm" style="width:auto;" onclick="abrirPlanos()">Ver planos e renovar</button>
     </div>
     <header>
       <div class="brand"><img class="brand-logo" src="logo-completa.png" alt="AgendaAr Tec — Manutenção Inteligente" id="logoAdmin" onclick="toqueRodapeAdmin()"></div>
@@ -223,7 +226,12 @@
         <strong style="font-size:0.95rem;">Minha Assinatura</strong>
         <p class="muted" style="margin:6px 0 4px;">Situação: <strong id="assStatus">—</strong></p>
         <p class="muted" style="margin:0 0 10px;">Vence em: <span id="assVenc">—</span></p>
-        <button class="btn-outline btn-sm" style="width:auto;" onclick="renovarAssinatura()">Renovar / Falar com o suporte</button>
+        <button class="btn-outline btn-sm" style="width:auto;" onclick="abrirPlanos()">Ver planos e renovar</button>
+      </div>
+      <div class="card">
+        <strong style="font-size:0.95rem;">Minhas etiquetas QR</strong>
+        <div id="pedidosEtiquetas" style="margin-top:8px;"><p class="muted">Carregando…</p></div>
+        <button class="btn-outline btn-sm" style="width:auto; margin-top:8px;" onclick="abrirPlanos()">Comprar etiquetas</button>
       </div>
       <div class="card">
         <strong style="font-size:0.95rem;">Dados Profissionais (saem no Certificado)</strong>
@@ -346,12 +354,21 @@
     </div>
   </div></div>
 
+  <!-- MODAL: PLANOS E PAGAMENTO POR PIX -->
+  <div id="modalPlanos" class="modal"><div class="modal-sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Planos e etiquetas</strong><button class="btn-outline btn-sm" style="width:auto;" onclick="fecharPlanos()">Fechar</button></div>
+    <div id="planosLista"></div>
+    <div id="planosPix" style="display:none;"></div>
+    <p class="muted" style="font-size:0.72rem; margin-top:10px;">Os dias comprados são somados ao tempo que você ainda tem. Entrega das etiquetas: por enquanto, apenas em Castanhal-PA. Compra online: direito de arrependimento de 7 dias (art. 49 do CDC), fale com o suporte.</p>
+  </div></div>
+
   <!-- MODAL: ACESSO DO ADMINISTRADOR (5 toques na logo) -->
   <div id="modalAdminLogin" class="modal"><div class="modal-sheet">
     <strong>Acesso do administrador</strong>
     <p class="muted" style="margin:4px 0 8px;">Entre com o e-mail e a senha de administrador.</p>
     <label>E-mail</label><input id="admEmail" type="email" autocomplete="username" autocapitalize="off">
     <label>Senha</label><input id="admSenha" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')admLogin()">
+    <div id="cfAdm" style="margin:12px 0; min-height:65px;"></div>
     <div style="display:flex; gap:8px; margin-top:12px;">
       <button class="btn-outline" style="flex:1;" onclick="admFechar()">Cancelar</button>
       <button class="btn-primary" id="admBtnEntrar" style="flex:1;" onclick="admLogin()">Entrar</button>
@@ -363,6 +380,8 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Painel do administrador</strong><button class="btn-outline btn-sm" style="width:auto;" onclick="admFechar()">Sair</button></div>
     <p class="muted" style="margin-bottom:8px;">Confirme o Pix no seu banco e então some os dias. A renovação soma a partir do vencimento atual (ou de hoje, se já venceu).</p>
     <button class="btn-outline btn-sm" style="width:auto; margin-bottom:8px;" onclick="admRecarregar()">Atualizar</button>
+    <div id="adminExtras"></div>
+    <strong style="display:block; margin:10px 0 6px;">Técnicos</strong>
     <div id="adminLista"></div>
   </div></div>
 
@@ -619,6 +638,7 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(id).classList.add('active');
       if (btn) btn.classList.add('active');
+      if (id === 'scrConta') carregarPedidosEtiquetas();
     }
     function isoLocal(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function addDias(dataISO, dias) {
@@ -627,6 +647,30 @@
       return isoLocal(d);
     }
     function hojeISO() { return isoLocal(new Date()); }
+
+    // ===================== VERIFICAÇÃO DE SEGURANÇA (Cloudflare Turnstile) =====================
+    const CF_SITEKEY = '0x4AAAAAAG6zZnpDj_IDIH5w';
+    const cfIds = {};
+    // Desenha a verificação no seletor; o script da Cloudflare carrega depois da página, então tenta até ficar pronto.
+    function cfMostrar(chave, sel) {
+      let n = 0;
+      const t = () => {
+        if (window.turnstile && document.querySelector(sel)) {
+          try {
+            if (cfIds[chave] != null) { turnstile.reset(cfIds[chave]); return; }
+            cfIds[chave] = turnstile.render(sel, { sitekey: CF_SITEKEY, theme: 'auto' });
+          } catch (_e) { /* tenta de novo abaixo */ }
+        } else if (n++ < 40) setTimeout(t, 250);
+      };
+      t();
+    }
+    function cfToken(chave) { return (window.turnstile && cfIds[chave] != null && turnstile.getResponse(cfIds[chave])) || ''; }
+    function cfRenovar(chave) { try { if (window.turnstile && cfIds[chave] != null) turnstile.reset(cfIds[chave]); } catch (_e) { /* ignora */ } }
+    function cfExigir(chave) {
+      const tk = cfToken(chave);
+      if (!tk) toast('Confirme a verificação de segurança e tente de novo.');
+      return tk;
+    }
 
     // ===================== AUTENTICAÇÃO =====================
     function mudarAbaAuth(modo) {
@@ -641,7 +685,9 @@
       const email = document.getElementById('authEmail').value.trim();
       const senha = document.getElementById('authSenha').value;
       if (!email || !senha) return toast('Preencha e-mail e senha.');
-      const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
+      const captchaToken = cfExigir('login'); if (!captchaToken) return;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: senha, options: { captchaToken } });
+      cfRenovar('login');
       if (error) return toast('Erro ao entrar: ' + error.message);
       await carregarTecnico(data.user.id);
     }
@@ -650,7 +696,9 @@
       const email = document.getElementById('authEmail').value.trim();
       const senha = document.getElementById('authSenha').value;
       if (!email || senha.length < 6) return toast('E-mail válido e senha com 6+ caracteres.');
-      const { data, error } = await sb.auth.signUp({ email, password: senha });
+      const captchaToken = cfExigir('login'); if (!captchaToken) return;
+      const { data, error } = await sb.auth.signUp({ email, password: senha, options: { captchaToken } });
+      cfRenovar('login');
       if (error) return toast('Erro ao cadastrar: ' + error.message);
       if (data.session) { await carregarTecnico(data.user.id); }
       else toast('Cadastro feito! Verifique seu e-mail para confirmar o acesso.');
@@ -659,6 +707,7 @@
     function toggleLoginExistente() {
       const box = document.getElementById('loginExistenteBox');
       box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      if (box.style.display === 'block') cfMostrar('login', '#cfLogin');
     }
 
     async function ativarTesteGratis() {
@@ -674,7 +723,9 @@
       if (whats.replace(/\D/g, '').length < 10) return toast('WhatsApp inválido. Inclua o DDD.');
 
       const jaTemConta = 'Este e-mail já tem conta. Toque em "Já tem conta? Entrar".';
-      const { data, error } = await sb.auth.signUp({ email, password: senha });
+      const captchaToken = cfExigir('teste'); if (!captchaToken) return;
+      const { data, error } = await sb.auth.signUp({ email, password: senha, options: { captchaToken } });
+      cfRenovar('teste');
       if (error) return toast(/already|registered/i.test(error.message) ? jaTemConta : 'Erro ao ativar teste: ' + error.message);
       if (data.user && data.user.identities && data.user.identities.length === 0) return toast(jaTemConta);
       if (!data.session) return toast('Enviamos um e-mail de confirmação. Confirme e depois toque em "Já tem conta? Entrar".', null, 9000);
@@ -699,7 +750,9 @@
     async function recuperarSenha() {
       const email = document.getElementById('authEmail').value.trim();
       if (!email) return toast('Digite seu e-mail no campo acima primeiro.');
-      const { error } = await sb.auth.resetPasswordForEmail(email);
+      const captchaToken = cfExigir('login'); if (!captchaToken) return;
+      const { error } = await sb.auth.resetPasswordForEmail(email, { captchaToken });
+      cfRenovar('login');
       if (error) return toast('Erro: ' + error.message);
       toast('Enviamos um link de recuperação para seu e-mail.');
     }
@@ -1503,10 +1556,8 @@
     }
 
     // ===================== ASSINATURA / MODO LEITURA =====================
-    // Número do WhatsApp que recebe pedidos de renovação (só dígitos, com 55 + DDD). Preencha o seu aqui:
-    const WHATSAPP_RENOVACAO = '';
+    // Pagamento por Pix (Mercado Pago) feito pelas funções do Supabase: veja abrirPlanos() mais abaixo.
 
-    // Só serve para avisar o técnico. Quem bloqueia de verdade é o banco (regra de segurança no Supabase).
     function assinaturaAtiva() {
       const v = state.tecnico?.vencimento_em;
       return !v || new Date(v) > new Date();
@@ -1524,10 +1575,83 @@
       if (st) { st.textContent = ativa ? 'Ativa' : 'Vencida (Modo Leitura)'; st.style.color = ativa ? '#2DD4BF' : '#F87171'; }
       if (vc && state.tecnico?.vencimento_em) vc.textContent = new Date(state.tecnico.vencimento_em).toLocaleDateString('pt-BR');
     }
-    function renovarAssinatura() {
-      if (!WHATSAPP_RENOVACAO) return toast('Contato de renovação ainda não configurado. Fale com o suporte do AgendaAr Tec.');
-      const msg = `Olá! Quero renovar minha assinatura do AgendaAr Tec. Meu e-mail de login: ${state.tecnico?.email || ''}`;
-      window.open(waLink(WHATSAPP_RENOVACAO, msg), '_blank');
+    function renovarAssinatura() { abrirPlanos(); }
+
+    // ===================== PLANOS, PIX E ETIQUETAS =====================
+    const fmtBRL = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    let pixTimer = null, pixPagId = null, pixInicio = 0;
+    function pararPixTimer() { clearInterval(pixTimer); pixTimer = null; pixPagId = null; }
+    function fecharPlanos() { pararPixTimer(); fecharModais(); }
+
+    async function abrirPlanos() {
+      fecharModais(); pararPixTimer();
+      const lista = document.getElementById('planosLista');
+      document.getElementById('planosPix').style.display = 'none';
+      lista.style.display = 'block';
+      lista.innerHTML = '<p class="muted">Carregando planos…</p>';
+      document.getElementById('modalPlanos').classList.add('open');
+      const { data, error } = await sb.from('planos').select('*').eq('ativo', true).order('ordem');
+      if (error || !data || !data.length) { lista.innerHTML = '<p class="muted">Planos indisponíveis agora. Verifique a internet e tente de novo.</p>'; return; }
+      lista.innerHTML = data.map(p => {
+        const det = [p.dias ? p.dias + ' dias de app' : '', p.etiquetas ? p.etiquetas + ' etiquetas QR' : ''].filter(Boolean).join(' + ');
+        return `<button class="btn-outline" style="width:100%; text-align:left; margin-bottom:8px;" onclick="pagarPlano('${esc(p.plano)}')"><strong>${esc(p.nome)}</strong> — ${fmtBRL(p.valor)}<br><span class="muted">${esc(det)}</span></button>`;
+      }).join('');
+    }
+
+    async function pagarPlano(plano) {
+      const lista = document.getElementById('planosLista'), box = document.getElementById('planosPix');
+      lista.style.display = 'none'; box.style.display = 'block';
+      box.innerHTML = '<p class="muted">Gerando o Pix…</p>';
+      const { data, error } = await sb.functions.invoke('assinatura-pix', { body: { plano } });
+      if (!data || !data.ok) {
+        box.innerHTML = `<p><strong>Não foi possível gerar o Pix.</strong></p><p class="muted">${esc((data && data.erro) || (error && error.message) || 'Tente de novo em instantes.')}</p><button class="btn-outline" onclick="abrirPlanos()">Voltar aos planos</button>`;
+        return;
+      }
+      pixPagId = data.pagamento_id; pixInicio = Date.now();
+      box.innerHTML = `<p>Plano <strong>${esc(data.plano)}</strong> — <strong>${fmtBRL(data.valor)}</strong></p>
+        <img alt="QR Code Pix" style="width:200px; max-width:70%; display:block; margin:8px auto; border-radius:8px; background:#fff;" src="data:image/png;base64,${data.qr_base64}">
+        <textarea id="pixCodigo" readonly rows="4" style="width:100%;" onclick="this.select()">${esc(data.copia_cola)}</textarea>
+        <button class="btn-primary" style="margin-top:8px;" onclick="copiarPix()">Copiar código Pix</button>
+        <p class="muted" id="pixMsg" style="margin-top:8px;">Aguardando o pagamento… esta tela confirma sozinha. O Pix vale por 30 minutos.</p>
+        <button class="btn-outline btn-sm" style="width:auto;" onclick="abrirPlanos()">Escolher outro plano</button>`;
+      clearInterval(pixTimer);
+      pixTimer = setInterval(verificarPix, 5000);
+    }
+
+    function copiarPix() {
+      const ta = document.getElementById('pixCodigo'); if (!ta) return;
+      const ok = () => toast('Código Pix copiado.');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, () => { ta.select(); document.execCommand('copy'); ok(); });
+      else { ta.select(); document.execCommand('copy'); ok(); }
+    }
+
+    async function verificarPix() {
+      const aberto = document.getElementById('modalPlanos').classList.contains('open');
+      if (!pixPagId || !aberto || Date.now() - pixInicio > 35 * 60 * 1000) { pararPixTimer(); return; }
+      const { data } = await sb.functions.invoke('assinatura-pix', { body: { acao: 'verificar', pagamento_id: pixPagId } });
+      if (!data || !data.ok) return;
+      const msg = document.getElementById('pixMsg');
+      if (data.status === 'aprovado') {
+        pararPixTimer();
+        const { data: t } = await sb.from('tecnicos').select('*').eq('id', state.tecnico.id).single();
+        if (t) { state.tecnico = t; renderTudo(); }
+        carregarPedidosEtiquetas();
+        document.getElementById('planosPix').innerHTML = '<p><strong>Pagamento confirmado! ✅</strong></p><p class="muted">Obrigado. Se o plano inclui etiquetas, acompanhe a entrega em Conta &gt; Minhas etiquetas QR.</p><button class="btn-primary" onclick="fecharPlanos()">Fechar</button>';
+      } else if (data.status === 'cancelado') {
+        pararPixTimer();
+        if (msg) msg.textContent = 'Este Pix expirou ou foi cancelado. Escolha o plano de novo para gerar outro.';
+      }
+    }
+
+    const ST_PEDIDO = { pago: 'Pagamento confirmado', em_producao: 'Em produção', enviado: 'Enviado', entregue: 'Entregue' };
+    async function carregarPedidosEtiquetas() {
+      const box = document.getElementById('pedidosEtiquetas'); if (!box) return;
+      const { data, error } = await sb.from('pedidos_etiquetas').select('*').order('criado_em', { ascending: false });
+      if (error) { box.innerHTML = '<p class="muted">Sem conexão para consultar os pedidos agora.</p>'; return; }
+      box.innerHTML = (data || []).map(o => `<div style="border-top:1px solid #243049; padding:8px 0;">
+          <strong>${o.quantidade} etiquetas QR</strong> — ${esc(ST_PEDIDO[o.status] || o.status)}
+          <p class="muted" style="margin:2px 0;">Pedido de ${new Date(o.criado_em).toLocaleDateString('pt-BR')}${o.rastreio ? ' • Rastreio: ' + esc(o.rastreio) : ''}</p></div>`).join('')
+        || '<p class="muted">Você ainda não comprou etiquetas.</p>';
     }
 
     // ===================== PAINEL ADMIN =====================
@@ -1547,6 +1671,7 @@
       fecharModais();
       document.getElementById('admSenha').value = '';
       document.getElementById('modalAdminLogin').classList.add('open');
+      cfMostrar('adm', '#cfAdm');
     }
     function admFechar() {
       if (admSB) { try { admSB.auth.signOut({ scope: 'local' }); } catch (_e) {} }
@@ -1559,14 +1684,16 @@
       const email = document.getElementById('admEmail').value.trim().toLowerCase();
       const senha = document.getElementById('admSenha').value;
       if (!email || !senha) return toast('Preencha e-mail e senha.');
+      const captchaToken = cfExigir('adm'); if (!captchaToken) return;
       const btn = document.getElementById('admBtnEntrar');
       btn.disabled = true;
       try {
         admSB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
           auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'aat-adm-mem' }
         });
-        const { error } = await admSB.auth.signInWithPassword({ email, password: senha });
-        if (error) { admSB = null; return toast('E-mail ou senha incorretos.'); }
+        const { error } = await admSB.auth.signInWithPassword({ email, password: senha, options: { captchaToken } });
+        cfRenovar('adm');
+        if (error) { admSB = null; return toast('E-mail ou senha incorretos (ou verificação de segurança expirada).'); }
         const { data, error: e2 } = await admSB.rpc('admin_listar_tecnicos');
         if (e2) {
           try { await admSB.auth.signOut({ scope: 'local' }); } catch (_e) {}
@@ -1578,7 +1705,7 @@
       } catch (_e) {
         admSB = null;
         toast('Sem conexão. Tente de novo quando tiver internet.');
-      } finally { btn.disabled = false; }
+      } finally { btn.disabled = false; cfRenovar('adm'); }
     }
     async function admRecarregar() {
       if (!admSB) return;
@@ -1589,6 +1716,7 @@
     function admRender(lista) {
       fecharModais();
       document.getElementById('modalAdmin').classList.add('open');
+      admCarregarExtras();
       document.getElementById('adminLista').innerHTML = lista.map(t => {
         const dias = Math.ceil((new Date(t.vencimento_em) - Date.now()) / 86400000);
         const cor = dias > 0 ? '#2DD4BF' : '#F87171';
@@ -1603,6 +1731,40 @@
             <button class="btn-outline btn-sm" onclick="adminRenovar('${t.id}', 90, this)">+90 dias</button>
           </div></div>`;
       }).join('') || '<p class="muted">Nenhum técnico cadastrado.</p>';
+    }
+    async function admCarregarExtras() {
+      const box = document.getElementById('adminExtras'); if (!admSB || !box) return;
+      const [pg, pe] = await Promise.all([admSB.rpc('admin_listar_pagamentos'), admSB.rpc('admin_listar_pedidos_etiquetas')]);
+      const pedidos = pe.data || [], pags = pg.data || [];
+      const emAberto = pedidos.filter(o => o.status !== 'entregue').length;
+      let h = `<strong style="display:block; margin:6px 0;">Pedidos de etiquetas (${emAberto} em aberto)</strong>`;
+      h += pedidos.map(o => {
+        const zap = String(o.telefone_whatsapp || '').replace(/\D/g, '');
+        const opts = Object.keys(ST_PEDIDO).map(k => `<option value="${k}"${k === o.status ? ' selected' : ''}>${ST_PEDIDO[k]}</option>`).join('');
+        return `<div class="card" style="margin:0 0 8px;">
+          <strong>${o.quantidade} etiquetas</strong> — ${esc(o.nome_completo)}
+          <p class="muted" style="margin:2px 0;">${zap ? `<a href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}" target="_blank" style="color:#2DD4BF;">${esc(o.telefone_whatsapp)}</a>` : 'sem WhatsApp'} • ${new Date(o.criado_em).toLocaleDateString('pt-BR')}</p>
+          <p class="muted" style="margin:2px 0;">Entrega: ${esc(o.endereco_entrega || 'endereço não informado')}</p>
+          <select id="ped-st-${o.id}">${opts}</select>
+          <input id="ped-rt-${o.id}" placeholder="Código de rastreio (opcional)" value="${esc(o.rastreio || '')}">
+          <button class="btn-primary btn-sm" style="width:auto; margin-top:6px;" onclick="admSalvarPedido('${o.id}')">Salvar pedido</button></div>`;
+      }).join('') || '<p class="muted">Nenhum pedido de etiquetas.</p>';
+      h += '<strong style="display:block; margin:10px 0 6px;">Pagamentos recentes</strong>';
+      h += pags.map(g => `<p style="margin:0 0 6px;">${esc(g.nome_completo)} — ${esc(g.plano_nome)} — ${fmtBRL(g.valor)}
+          <span class="muted">(${g.status === 'aprovado' ? 'pago' : g.status}${g.envia_etiquetas && g.status === 'aprovado' ? ' • 📦 enviar etiquetas' : ''})</span></p>`).join('')
+        || '<p class="muted">Nenhum pagamento ainda.</p>';
+      box.innerHTML = h;
+    }
+    async function admSalvarPedido(id) {
+      if (!admSB) return;
+      const { error } = await admSB.rpc('admin_atualizar_pedido', {
+        p_id: id,
+        p_status: document.getElementById('ped-st-' + id).value,
+        p_rastreio: document.getElementById('ped-rt-' + id).value
+      });
+      if (error) return toast('Erro ao salvar: ' + error.message);
+      toast('Pedido atualizado.');
+      admCarregarExtras();
     }
     async function adminRenovar(tecnicoId, dias, btn) {
       if (!admSB) return;
@@ -1734,6 +1896,7 @@
 
       document.getElementById('scrAuth').style.display = 'block';
       mudarAbaAuth('login');
+      cfMostrar('teste', '#cfTeste');
       if (!navigator.onLine) document.getElementById('offlineBar').style.display = 'block';
       const { data: { session } } = await sb.auth.getSession();
       if (session) await carregarTecnico(session.user.id);
