@@ -73,6 +73,50 @@
     .modal { position: fixed; inset: 0; background: rgba(4,12,22,0.82); display: none; align-items: flex-end; justify-content: center; z-index: 60; }
     .modal.open { display: flex; }
     .modal-sheet { background: var(--card); width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 20px; border-top: 1px solid var(--border); }
+    /* ===== Painel do administrador ===== */
+    #adminApp { position: fixed; inset: 0; z-index: 65; background: linear-gradient(180deg, #120B27, #1E1442); overflow-y: auto; display: none; -webkit-overflow-scrolling: touch; }
+    #adminApp.open { display: block; }
+    .adm-wrap { max-width: 780px; margin: 0 auto; padding: 14px 14px 70px; }
+    .adm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .adm-top h2 { font-size: 1.1rem; }
+    .adm-tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; background: linear-gradient(#120B27 75%, transparent); }
+    .adm-tab { flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: .8rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+    .adm-tab.on { background: var(--primary); color: #052e2b; border-color: var(--primary); }
+    .adm-pane { display: none; }
+    .adm-pane.on { display: block; animation: admIn .35s ease; }
+    @keyframes admIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .adm-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 6px 0 12px; }
+    @media (min-width: 600px) { .adm-kpis { grid-template-columns: repeat(3, 1fr); } }
+    .adm-kpi { background: linear-gradient(145deg, var(--card-elev), var(--card)); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
+    .adm-kpi small { color: var(--muted); font-size: .7rem; display: block; }
+    .adm-kpi b { font-size: 1.4rem; display: block; margin: 2px 0; }
+    .adm-kpi span { font-size: .68rem; color: var(--muted); }
+    .adm-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+    .adm-box h3 { font-size: .9rem; margin-bottom: 8px; }
+    .adm-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .adm-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: .76rem; cursor: pointer; }
+    .adm-chip.on { background: var(--card-elev); color: #fff; border-color: var(--primary); }
+    .adm-pill { padding: 3px 10px; border-radius: 999px; font-size: .68rem; font-weight: 700; height: fit-content; }
+    .adm-pill.ok { background: rgba(34,197,94,.18); color: #4ADE80; }
+    .adm-pill.warn { background: rgba(245,158,11,.18); color: #FBBF24; }
+    .adm-pill.bad { background: rgba(239,68,68,.18); color: #F87171; }
+    .adm-qr { display: flex; gap: 12px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin-bottom: 6px; }
+    .adm-qr b { color: #fff; }
+    .adm-prog { height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .adm-prog i { display: block; height: 100%; background: linear-gradient(90deg, #14B8A6, #2DD4BF); transition: width .6s; }
+    .adm-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .adm-grid2 label { font-size: .7rem; color: var(--muted); }
+    .adm-grid2 input[type=text], .adm-grid2 input:not([type]), .adm-in { width: 100%; }
+    .adm-sw { display: flex; align-items: center; gap: 6px; align-self: end; }
+    .adm-sw input { width: auto; }
+    .adm-tip { text-align: center; font-size: .76rem; color: var(--muted); min-height: 1.2em; margin-top: 4px; }
+    .adm-bar { transform-box: fill-box; transform-origin: bottom; animation: admGrow .7s ease both; }
+    @keyframes admGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    .adm-arc { animation: admIn .8s ease both; }
+    .adm-legenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: .72rem; color: var(--muted); margin-top: 6px; }
+    .adm-legenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+    .adm-linha { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: .8rem; }
+    #admAtualizar.girando { opacity: .5; pointer-events: none; }
     .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #2F2159; border: 1px solid var(--primary); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 0.82rem; display: none; z-index: 90; max-width: 90%; text-align: center; cursor: pointer; }
     .offline-bar { background: #78350F; color: #FDE68A; text-align: center; font-size: 0.75rem; padding: 6px; display: none; }
     .tab-row { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -375,14 +419,24 @@
     </div>
   </div></div>
 
-  <!-- MODAL: PAINEL ADMIN -->
-  <div id="modalAdmin" class="modal"><div class="modal-sheet">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><strong>Painel do administrador</strong><button class="btn-outline btn-sm" style="width:auto;" onclick="admFechar()">Sair</button></div>
-    <p class="muted" style="margin-bottom:8px;">Confirme o Pix no seu banco e então some os dias. A renovação soma a partir do vencimento atual (ou de hoje, se já venceu).</p>
-    <button class="btn-outline btn-sm" style="width:auto; margin-bottom:8px;" onclick="admRecarregar()">Atualizar</button>
-    <div id="adminExtras"></div>
-    <strong style="display:block; margin:10px 0 6px;">Técnicos</strong>
-    <div id="adminLista"></div>
+  <!-- PAINEL DO ADMINISTRADOR (tela cheia) -->
+  <div id="adminApp"><div class="adm-wrap">
+    <div class="adm-top">
+      <div><h2>Painel do administrador</h2><span class="muted" style="font-size:.72rem;">AgendaAr Tec • visão geral</span></div>
+      <div style="display:flex; gap:6px;"><button class="btn-outline btn-sm" id="admAtualizar" onclick="admRecarregar()">↻ Atualizar</button><button class="btn-outline btn-sm" onclick="admFechar()">Sair</button></div>
+    </div>
+    <div class="adm-tabs">
+      <button class="adm-tab on" data-a="resumo" onclick="admMostrarAba('resumo')">Resumo</button>
+      <button class="adm-tab" data-a="tecnicos" onclick="admMostrarAba('tecnicos')">Técnicos</button>
+      <button class="adm-tab" data-a="planos" onclick="admMostrarAba('planos')">Planos</button>
+      <button class="adm-tab" data-a="etiquetas" onclick="admMostrarAba('etiquetas')">Etiquetas QR</button>
+      <button class="adm-tab" data-a="financas" onclick="admMostrarAba('financas')">Finanças</button>
+    </div>
+    <section id="adm-resumo" class="adm-pane on"></section>
+    <section id="adm-tecnicos" class="adm-pane"></section>
+    <section id="adm-planos" class="adm-pane"></section>
+    <section id="adm-etiquetas" class="adm-pane"></section>
+    <section id="adm-financas" class="adm-pane"></section>
   </div></div>
 
   <!-- MODAL: COMO INSTALAR O APP -->
@@ -1675,9 +1729,10 @@
     }
     function admFechar() {
       if (admSB) { try { admSB.auth.signOut({ scope: 'local' }); } catch (_e) {} }
-      admSB = null;
+      admSB = null; ADM = null;
       document.getElementById('admSenha').value = '';
-      document.getElementById('adminLista').innerHTML = '';
+      document.getElementById('adminApp').classList.remove('open');
+      ['resumo', 'tecnicos', 'planos', 'etiquetas', 'financas'].forEach(k => { document.getElementById('adm-' + k).innerHTML = ''; });
       fecharModais();
     }
     async function admLogin() {
@@ -1694,84 +1749,176 @@
         const { error } = await admSB.auth.signInWithPassword({ email, password: senha, options: { captchaToken } });
         cfRenovar('adm');
         if (error) { admSB = null; return toast('E-mail ou senha incorretos (ou verificação de segurança expirada).'); }
-        const { data, error: e2 } = await admSB.rpc('admin_listar_tecnicos');
+        const { data, error: e2 } = await admSB.rpc('admin_dashboard');
         if (e2) {
           try { await admSB.auth.signOut({ scope: 'local' }); } catch (_e) {}
           admSB = null;
           return toast('Esta conta não é administradora.');
         }
         document.getElementById('admSenha').value = '';
-        admRender(data || []);
+        admRender(data);
       } catch (_e) {
         admSB = null;
         toast('Sem conexão. Tente de novo quando tiver internet.');
       } finally { btn.disabled = false; cfRenovar('adm'); }
     }
+    let ADM = null, admAba = 'resumo', admFiltro = 'todos', admBusca = '', admRet = { pagante: 100, teste: 50 };
+    const A = id => document.getElementById(id);
+    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const mesKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const numBR = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? NaN : n; };
+
     async function admRecarregar() {
       if (!admSB) return;
-      const { data, error } = await admSB.rpc('admin_listar_tecnicos');
+      const b = A('admAtualizar'); if (b) b.classList.add('girando');
+      const { data, error } = await admSB.rpc('admin_dashboard');
+      if (b) b.classList.remove('girando');
       if (error) return toast('Não foi possível atualizar: ' + error.message);
-      admRender(data || []);
+      admRender(data);
     }
-    function admRender(lista) {
-      fecharModais();
-      document.getElementById('modalAdmin').classList.add('open');
-      admCarregarExtras();
-      document.getElementById('adminLista').innerHTML = lista.map(t => {
-        const dias = Math.ceil((new Date(t.vencimento_em) - Date.now()) / 86400000);
-        const cor = dias > 0 ? '#2DD4BF' : '#F87171';
-        const zap = String(t.telefone_whatsapp || '').replace(/\D/g, '');
-        return `<div class="card" style="margin:0 0 8px;">
-          <strong>${esc(t.nome_completo)}</strong>
-          <p class="muted" style="margin:2px 0;">${esc(t.email || '')}</p>
-          <p class="muted" style="margin:2px 0;">${esc(t.cidade || '')}/${esc(t.uf || '')} • ${zap ? `<a href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}" target="_blank" style="color:#2DD4BF;">${esc(t.telefone_whatsapp)}</a>` : 'sem WhatsApp'}</p>
-          <p style="margin:2px 0 8px; color:${cor};">${dias > 0 ? dias + ' dias restantes' : 'Vencida há ' + Math.abs(dias) + ' dias'} (${new Date(t.vencimento_em).toLocaleDateString('pt-BR')})</p>
-          <div style="display:flex; gap:8px;">
+    function admRender(d) {
+      ADM = d; fecharModais();
+      A('adminApp').classList.add('open');
+      ADM._c = admCalc();
+      A('adm-resumo').innerHTML = admHtmlResumo();
+      A('adm-tecnicos').innerHTML = admHtmlTecnicos();
+      A('adm-planos').innerHTML = admHtmlPlanos();
+      A('adm-etiquetas').innerHTML = admHtmlEtiquetas();
+      A('adm-financas').innerHTML = admHtmlFinancas();
+      admMostrarAba(admAba);
+      admAnimar();
+    }
+    function admMostrarAba(a) {
+      admAba = a;
+      document.querySelectorAll('.adm-tab').forEach(b => b.classList.toggle('on', b.dataset.a === a));
+      document.querySelectorAll('.adm-pane').forEach(p => p.classList.toggle('on', p.id === 'adm-' + a));
+      A('adminApp').scrollTo({ top: 0 });
+    }
+    function admAnimar() {
+      document.querySelectorAll('.adm-num').forEach(el => {
+        const alvo = parseFloat(el.dataset.v) || 0, brl = el.dataset.f === 'brl', t0 = performance.now();
+        const passo = t => { const k = Math.min(1, (t - t0) / 700), v = alvo * (1 - Math.pow(1 - k, 3)); el.textContent = brl ? fmtBRL(v) : Math.round(v); if (k < 1) requestAnimationFrame(passo); };
+        requestAnimationFrame(passo);
+      });
+    }
+    function admTip(t) { document.querySelectorAll('.adm-tip').forEach(e => { e.textContent = t; }); }
+
+    function admCalc() {
+      const T = ADM.tecnicos, cfg = ADM.config || {}, agora = new Date(ADM.agora);
+      const c = { T, cfg, ativos: T.filter(t => t.status === 'ativo'), testes: T.filter(t => t.status === 'teste'), inativos: T.filter(t => t.status === 'inativo') };
+      const hm = ADM.historico.find(h => h.mes === mesKey(agora));
+      c.receitaMes = hm ? Number(hm.valor) : 0;
+      c.receitaTotal = T.reduce((s, t) => s + Number(t.total_pago), 0);
+      c.meses = [];
+      for (let i = 0; i < 6; i++) { const d = new Date(agora.getFullYear(), agora.getMonth() + i, 1); c.meses.push({ k: mesKey(d), lab: MESES[d.getMonth()], a: 0, b: 0 }); }
+      c.p30 = 0; const lim = new Date(agora.getTime() + 30 * 864e5);
+      ADM.previsao.forEach(e => {
+        const v = Number(e.v) * (e.t === 'pagante' ? admRet.pagante : admRet.teste) / 100;
+        const m = c.meses.find(x => x.k === e.d.slice(0, 7));
+        if (m) { if (e.t === 'pagante') m.a += v; else m.b += v; }
+        if (new Date(e.d + 'T12:00:00') <= lim) c.p30 += v;
+      });
+      c.hist = [];
+      for (let i = 5; i >= 0; i--) { const d = new Date(agora.getFullYear(), agora.getMonth() - i, 1); const h = ADM.historico.find(x => x.mes === mesKey(d)); c.hist.push({ lab: MESES[d.getMonth()], a: h ? Number(h.valor) : 0, b: 0 }); }
+      T.forEach(t => { t.maos = Math.max(t.et_ent - t.aparelhos, 0); t.caminho = t.et_comp - t.et_ent; });
+      c.maos = T.reduce((s, t) => s + t.maos, 0);
+      c.caminho = T.reduce((s, t) => s + t.caminho, 0);
+      c.uso = T.reduce((s, t) => s + Math.min(t.aparelhos, t.et_ent), 0);
+      c.qtdEt = ADM.pedidos.reduce((s, o) => s + o.quantidade, 0); c.nPed = ADM.pedidos.length;
+      c.custoEt = c.qtdEt * Number(cfg.custo_etiqueta_un || 0) + c.nPed * Number(cfg.custo_envio_pedido || 0);
+      c.liquida = c.receitaTotal * (1 - Number(cfg.taxa_mp_pct || 0) / 100);
+      c.resultado = c.liquida - c.custoEt;
+      return c;
+    }
+
+    // ----- gráficos (SVG, sem biblioteca) -----
+    function admBarras(dados) {
+      const W = 320, H = 150, pb = 22, pt = 16, n = dados.length, bw = Math.min(34, (W - 20) / n - 10), y0 = H - pb, alt = H - pb - pt;
+      const max = Math.max(1, ...dados.map(x => x.a + x.b));
+      let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
+      [0.5, 1].forEach(f => { const y = pt + alt * (1 - f); s += `<line x1="8" x2="${W - 8}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.08)"/>`; });
+      dados.forEach((x, i) => {
+        const cx = 10 + (W - 20) / n * (i + 0.5), ha = alt * x.a / max, hb = alt * x.b / max, tot = x.a + x.b;
+        const tip = x.lab + ': ' + fmtBRL(tot) + (x.b ? ' (pagantes ' + fmtBRL(x.a) + ' • testes ' + fmtBRL(x.b) + ')' : '');
+        s += `<g onclick="admTip('${tip}')" style="cursor:pointer"><rect x="${cx - bw / 2 - 4}" y="0" width="${bw + 8}" height="${H}" fill="transparent"/>`
+          + `<rect class="adm-bar" x="${cx - bw / 2}" y="${y0 - ha}" width="${bw}" height="${ha}" rx="4" fill="#14B8A6" style="animation-delay:${i * 70}ms"/>`
+          + (hb ? `<rect class="adm-bar" x="${cx - bw / 2}" y="${y0 - ha - hb}" width="${bw}" height="${hb}" rx="4" fill="#F59E0B" style="animation-delay:${i * 70 + 120}ms"/>` : '')
+          + (tot ? `<text x="${cx}" y="${y0 - ha - hb - 4}" text-anchor="middle" fill="#F3F0FF" font-size="9" font-weight="600">${Math.round(tot)}</text>` : '')
+          + `<text x="${cx}" y="${H - 6}" text-anchor="middle" fill="#A79BC9" font-size="9">${x.lab}</text></g>`;
+      });
+      return s + '</svg>';
+    }
+    function admDonut(seg) {
+      const total = seg.reduce((a, x) => a + x.v, 0), base = total || 1; let off = 25;
+      let s = '<svg viewBox="0 0 42 42" style="width:130px;height:130px;flex:none"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>';
+      seg.forEach(x => { const q = x.v / base * 100; if (q > 0) { s += `<circle class="adm-arc" cx="21" cy="21" r="15.9155" fill="none" stroke="${x.cor}" stroke-width="5" stroke-dasharray="${q} ${100 - q}" stroke-dashoffset="${off}"/>`; off -= q; } });
+      return s + `<text x="21" y="22.5" text-anchor="middle" fill="#fff" font-size="7" font-weight="700">${total}</text><text x="21" y="27.5" text-anchor="middle" fill="#A79BC9" font-size="3">técnicos</text></svg>`;
+    }
+    const admLegenda = itens => '<div class="adm-legenda">' + itens.map(i => `<span><i style="background:${i[0]}"></i>${i[1]}</span>`).join('') + '</div>';
+
+    // ----- aba Resumo -----
+    function admHtmlPrevisao() {
+      const c = ADM._c;
+      return admBarras(c.meses) + '<div class="adm-tip">Toque numa barra para ver os valores.</div>' + admLegenda([['#14B8A6', 'Pagantes que renovam'], ['#F59E0B', 'Testes que viram pagantes']]);
+    }
+    function admHtmlResumo() {
+      const c = ADM._c;
+      const kpi = (lab, v, f, sub, id) => `<div class="adm-kpi"><small>${lab}</small><b class="adm-num" ${id ? `id="${id}"` : ''} data-v="${v}" data-f="${f}">0</b><span>${sub}</span></div>`;
+      return '<div class="adm-kpis">'
+        + kpi('Técnicos ativos', c.ativos.length + c.testes.length, 'int', `${c.ativos.length} pagantes • ${c.testes.length} em teste`)
+        + kpi('Inativos', c.inativos.length, 'int', 'assinatura vencida')
+        + kpi('Receita do mês', c.receitaMes, 'brl', 'pagamentos aprovados')
+        + kpi('Previsto em 30 dias', c.p30, 'brl', 'estimativa (ajuste abaixo)', 'admP30')
+        + kpi('QR em mãos', c.maos, 'int', `${c.caminho} a caminho • ${c.uso} em uso`)
+        + kpi('Custo com QR', c.custoEt, 'brl', `${c.qtdEt} etiquetas em ${c.nPed} pedidos`)
+        + '</div>'
+        + `<div class="adm-box"><h3>Situação dos técnicos</h3><div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">${admDonut([{ v: c.ativos.length, cor: '#22C55E' }, { v: c.testes.length, cor: '#F59E0B' }, { v: c.inativos.length, cor: '#EF4444' }])}`
+        + admLegenda([['#22C55E', `Pagantes: ${c.ativos.length}`], ['#F59E0B', `Em teste: ${c.testes.length}`], ['#EF4444', `Inativos: ${c.inativos.length}`]]) + '</div></div>'
+        + `<div class="adm-box"><h3>Pagamentos previstos (próximos 6 meses)</h3><div id="admPrevBox">${admHtmlPrevisao()}</div>`
+        + `<p class="muted" style="margin:10px 0 4px; font-size:.72rem;">Cada técnico ativo é projetado no mesmo plano que pagou por último (ou no Solo Mensal, se ainda está em teste). Ajuste o quanto você espera que renove:</p>`
+        + `<label class="muted" style="font-size:.74rem;">Pagantes que renovam: <b id="admRv1">${admRet.pagante}%</b></label><input type="range" min="0" max="100" step="5" value="${admRet.pagante}" oninput="admAjustar('pagante', this.value)" style="width:100%;">`
+        + `<label class="muted" style="font-size:.74rem;">Testes que viram pagantes: <b id="admRv2">${admRet.teste}%</b></label><input type="range" min="0" max="100" step="5" value="${admRet.teste}" oninput="admAjustar('teste', this.value)" style="width:100%;"></div>`;
+    }
+    function admAjustar(tipo, v) {
+      admRet[tipo] = +v; A(tipo === 'pagante' ? 'admRv1' : 'admRv2').textContent = v + '%';
+      ADM._c = admCalc();
+      A('admPrevBox').innerHTML = admHtmlPrevisao();
+      A('admP30').textContent = fmtBRL(ADM._c.p30);
+      A('adm-financas').innerHTML = admHtmlFinancas();
+    }
+
+    // ----- aba Técnicos -----
+    function admHtmlTecnicos() {
+      const c = ADM._c;
+      const chips = [['todos', 'Todos', c.T.length], ['ativo', 'Pagantes', c.ativos.length], ['teste', 'Em teste', c.testes.length], ['inativo', 'Inativos', c.inativos.length]];
+      return `<input class="adm-in" placeholder="Buscar por nome, e-mail ou cidade" value="${esc(admBusca)}" oninput="admBuscar(this.value)">`
+        + '<div class="adm-chips">' + chips.map(x => `<button class="adm-chip ${admFiltro === x[0] ? 'on' : ''}" onclick="admFiltrar('${x[0]}')">${x[1]} (${x[2]})</button>`).join('') + '</div>'
+        + `<div id="admListaTec">${admCardsTec()}</div>`;
+    }
+    function admFiltrar(f) { admFiltro = f; A('adm-tecnicos').innerHTML = admHtmlTecnicos(); }
+    function admBuscar(v) { admBusca = v; A('admListaTec').innerHTML = admCardsTec(); }
+    function admCardsTec() {
+      const q = admBusca.trim().toLowerCase();
+      const L = ADM._c.T.filter(t => (admFiltro === 'todos' || t.status === admFiltro) && (!q || (t.nome + ' ' + t.email + ' ' + (t.cidade || '')).toLowerCase().includes(q)));
+      return L.map(t => {
+        const dias = Math.ceil((new Date(t.venc) - Date.now()) / 864e5), zap = String(t.whats || '').replace(/\D/g, '');
+        const pill = { ativo: ['Pagante', 'ok'], teste: ['Em teste', 'warn'], inativo: ['Inativo', 'bad'] }[t.status];
+        const pct = t.et_ent ? Math.min(100, Math.round(t.aparelhos / t.et_ent * 100)) : 0;
+        return `<div class="adm-box">
+          <div style="display:flex; justify-content:space-between; gap:8px;"><div><strong>${esc(t.nome)}</strong><div class="muted" style="font-size:.72rem;">${esc(t.email || '')}</div></div><span class="adm-pill ${pill[1]}">${pill[0]}</span></div>
+          <p class="muted" style="margin:6px 0; font-size:.76rem;">${esc(t.cidade || '')}/${esc(t.uf || '')} • ${dias > 0 ? dias + ' dias restantes' : 'venceu há ' + Math.abs(dias) + ' dias'} (${new Date(t.venc).toLocaleDateString('pt-BR')})${t.plano_nome ? ' • ' + esc(t.plano_nome) : ''} • total pago ${fmtBRL(t.total_pago)}</p>
+          <div class="adm-qr"><span>QR em mãos: <b>${t.maos}</b></span><span>Em uso: <b>${t.aparelhos}</b></span><span>A caminho: <b>${t.caminho}</b></span></div>
+          <div class="adm-prog"><i style="width:${pct}%"></i></div>
+          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
             <button class="btn-primary btn-sm" onclick="adminRenovar('${t.id}', 30, this)">+30 dias</button>
             <button class="btn-outline btn-sm" onclick="adminRenovar('${t.id}', 90, this)">+90 dias</button>
-          </div></div>`;
-      }).join('') || '<p class="muted">Nenhum técnico cadastrado.</p>';
-    }
-    async function admCarregarExtras() {
-      const box = document.getElementById('adminExtras'); if (!admSB || !box) return;
-      const [pg, pe] = await Promise.all([admSB.rpc('admin_listar_pagamentos'), admSB.rpc('admin_listar_pedidos_etiquetas')]);
-      const pedidos = pe.data || [], pags = pg.data || [];
-      const emAberto = pedidos.filter(o => o.status !== 'entregue').length;
-      let h = `<strong style="display:block; margin:6px 0;">Pedidos de etiquetas (${emAberto} em aberto)</strong>`;
-      h += pedidos.map(o => {
-        const zap = String(o.telefone_whatsapp || '').replace(/\D/g, '');
-        const opts = Object.keys(ST_PEDIDO).map(k => `<option value="${k}"${k === o.status ? ' selected' : ''}>${ST_PEDIDO[k]}</option>`).join('');
-        return `<div class="card" style="margin:0 0 8px;">
-          <strong>${o.quantidade} etiquetas</strong> — ${esc(o.nome_completo)}
-          <p class="muted" style="margin:2px 0;">${zap ? `<a href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}" target="_blank" style="color:#2DD4BF;">${esc(o.telefone_whatsapp)}</a>` : 'sem WhatsApp'} • ${new Date(o.criado_em).toLocaleDateString('pt-BR')}</p>
-          <p class="muted" style="margin:2px 0;">Entrega: ${esc(o.endereco_entrega || 'endereço não informado')}</p>
-          <select id="ped-st-${o.id}">${opts}</select>
-          <input id="ped-rt-${o.id}" placeholder="Código de rastreio (opcional)" value="${esc(o.rastreio || '')}">
-          <button class="btn-primary btn-sm" style="width:auto; margin-top:6px;" onclick="admSalvarPedido('${o.id}')">Salvar pedido</button></div>`;
-      }).join('') || '<p class="muted">Nenhum pedido de etiquetas.</p>';
-      h += '<strong style="display:block; margin:10px 0 6px;">Pagamentos recentes</strong>';
-      h += pags.map(g => `<p style="margin:0 0 6px;">${esc(g.nome_completo)} — ${esc(g.plano_nome)} — ${fmtBRL(g.valor)}
-          <span class="muted">(${g.status === 'aprovado' ? 'pago' : g.status}${g.envia_etiquetas && g.status === 'aprovado' ? ' • 📦 enviar etiquetas' : ''})</span></p>`).join('')
-        || '<p class="muted">Nenhum pagamento ainda.</p>';
-      box.innerHTML = h;
-    }
-    async function admSalvarPedido(id) {
-      if (!admSB) return;
-      const { error } = await admSB.rpc('admin_atualizar_pedido', {
-        p_id: id,
-        p_status: document.getElementById('ped-st-' + id).value,
-        p_rastreio: document.getElementById('ped-rt-' + id).value
-      });
-      if (error) return toast('Erro ao salvar: ' + error.message);
-      toast('Pedido atualizado.');
-      admCarregarExtras();
+            ${zap ? `<a class="btn-outline btn-sm" style="text-decoration:none; display:inline-block;" target="_blank" href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}">WhatsApp</a>` : ''}</div></div>`;
+      }).join('') || '<p class="muted">Nenhum técnico neste filtro.</p>';
     }
     async function adminRenovar(tecnicoId, dias, btn) {
       if (!admSB) return;
-      // dois toques em vez de janelinha do navegador: o 1º pede confirmação, o 2º aplica
-      if (btn && btn.dataset.ok !== '1') {
-        const txt = btn.textContent;
-        btn.dataset.ok = '1'; btn.textContent = 'Pix caiu? Toque p/ confirmar';
+      if (btn && btn.dataset.ok !== '1') { // dois toques em vez de janelinha do navegador
+        const txt = btn.textContent; btn.dataset.ok = '1'; btn.textContent = 'Pix caiu? Toque p/ confirmar';
         setTimeout(() => { btn.dataset.ok = ''; btn.textContent = txt; }, 4000);
         return;
       }
@@ -1783,6 +1930,95 @@
         if (data) { state.tecnico = data; renderTudo(); }
       }
       admRecarregar();
+    }
+
+    // ----- aba Planos -----
+    function admCamposPlano(p, k) {
+      return `<div class="adm-grid2">
+        <label>Nome<input id="pl-nome-${k}" value="${esc(p.nome || '')}"></label>
+        <label>Valor (R$)<input id="pl-valor-${k}" inputmode="decimal" value="${p.valor != null ? String(p.valor).replace('.', ',') : ''}"></label>
+        <label>Dias de app<input id="pl-dias-${k}" inputmode="numeric" value="${p.dias ?? 0}"></label>
+        <label>Etiquetas QR<input id="pl-et-${k}" inputmode="numeric" value="${p.etiquetas ?? 0}"></label>
+        <label>Ordem na tela<input id="pl-ord-${k}" inputmode="numeric" value="${p.ordem ?? 9}"></label>
+        <label class="adm-sw"><input type="checkbox" id="pl-at-${k}" ${p.ativo !== false ? 'checked' : ''}> Visível para venda</label></div>`;
+    }
+    function admHtmlPlanos() {
+      return '<p class="muted" style="margin:6px 0 10px; font-size:.76rem;">Mudar o valor vale só para novos pagamentos; Pix já gerados mantêm o valor antigo. Para tirar um plano da loja, desmarque "Visível para venda" (planos já vendidos não podem ser apagados).</p>'
+        + ADM.planos.map(p => `<div class="adm-box"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><strong>${esc(p.nome)}</strong><span class="muted" style="font-size:.72rem;">${esc(p.plano)} • ${p.vendidos} vendidos</span></div>${admCamposPlano(p, p.plano)}<button class="btn-primary btn-sm" onclick="admSalvarPlano('${p.plano}')">Salvar plano</button></div>`).join('')
+        + `<div class="adm-box"><h3>＋ Novo plano</h3><label class="muted" style="font-size:.7rem;">Código (letras minúsculas, números e _; não muda depois)</label><input class="adm-in" id="pl-cod-novo" placeholder="ex.: combo_semestral_30" style="margin-bottom:8px;">${admCamposPlano({}, 'novo')}<button class="btn-primary btn-sm" onclick="admSalvarPlano('')">Criar plano</button></div>`;
+    }
+    async function admSalvarPlano(cod) {
+      if (!admSB) return;
+      const k = cod || 'novo', plano = cod || A('pl-cod-novo').value.trim().toLowerCase();
+      const valor = numBR(A('pl-valor-' + k).value);
+      if (isNaN(valor)) return toast('Informe o valor do plano.');
+      const { error } = await admSB.rpc('admin_salvar_plano', {
+        p_plano: plano, p_nome: A('pl-nome-' + k).value, p_valor: valor,
+        p_dias: parseInt(A('pl-dias-' + k).value, 10) || 0, p_etiquetas: parseInt(A('pl-et-' + k).value, 10) || 0,
+        p_ativo: A('pl-at-' + k).checked, p_ordem: parseInt(A('pl-ord-' + k).value, 10) || 0
+      });
+      if (error) return toast(error.message);
+      toast('Plano salvo.'); admRecarregar();
+    }
+
+    // ----- aba Etiquetas QR -----
+    function admHtmlEtiquetas() {
+      const c = ADM._c, cfg = c.cfg, aberto = ADM.pedidos.filter(o => o.status !== 'entregue').length;
+      const estoque = c.T.filter(t => t.et_comp > 0 || t.aparelhos > 0).sort((a, b) => a.maos - b.maos);
+      const kp = (l, v, sub) => `<div class="adm-kpi"><small>${l}</small><b class="adm-num" data-v="${v}" data-f="int">0</b><span>${sub}</span></div>`;
+      return '<div class="adm-kpis">' + kp('Em mãos dos técnicos', c.maos, 'entregues − aparelhos') + kp('A caminho', c.caminho, 'pedidos ainda não entregues') + kp('Em uso', c.uso, 'aparelhos com etiqueta') + '</div>'
+        + `<div class="adm-box"><h3>Meu custo com os QR codes</h3>
+          <div class="adm-grid2"><label>Custo por etiqueta (R$)<input id="cfg-custo" inputmode="decimal" value="${String(cfg.custo_etiqueta_un ?? 0).replace('.', ',')}"></label>
+          <label>Custo de envio por pedido (R$)<input id="cfg-envio" inputmode="decimal" value="${String(cfg.custo_envio_pedido ?? 0).replace('.', ',')}"></label></div>
+          <button class="btn-primary btn-sm" onclick="admSalvarCustos()">Salvar custos</button>
+          <div class="adm-linha" style="margin-top:10px;"><span>Etiquetas pedidas (${c.nPed} pedidos)</span><b>${c.qtdEt}</b></div>
+          <div class="adm-linha"><span>Custo total estimado</span><b>${fmtBRL(c.custoEt)}</b></div></div>`
+        + '<div class="adm-box"><h3>Estoque por técnico</h3>'
+        + (estoque.map(t => `<div class="adm-linha"><span>${esc(t.nome)}</span><span>${t.maos} em mãos <span class="muted">• ${t.aparelhos} em uso • ${t.et_comp} compradas</span>${t.maos === 0 && t.aparelhos > 0 ? ' <span class="adm-pill warn">acabando</span>' : ''}</span></div>`).join('') || '<p class="muted">Nenhum técnico comprou etiquetas ainda.</p>')
+        + '<p class="muted" style="margin-top:8px; font-size:.7rem;">Estimativa: em mãos = etiquetas entregues − aparelhos cadastrados. Aparelhos cadastrados com código gerado pelo app (sem etiqueta física) também contam como "em uso".</p></div>'
+        + `<strong style="display:block; margin:6px 0;">Pedidos (${aberto} em aberto)</strong>`
+        + (ADM.pedidos.map(o => {
+          const zap = String(o.whats || '').replace(/\D/g, '');
+          const opts = Object.keys(ST_PEDIDO).map(k => `<option value="${k}"${k === o.status ? ' selected' : ''}>${ST_PEDIDO[k]}</option>`).join('');
+          return `<div class="adm-box"><strong>${o.quantidade} etiquetas</strong> — ${esc(o.nome)}
+            <p class="muted" style="margin:2px 0; font-size:.76rem;">${zap ? `<a href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}" target="_blank" style="color:#2DD4BF;">${esc(o.whats)}</a>` : 'sem WhatsApp'} • ${new Date(o.criado_em).toLocaleDateString('pt-BR')}</p>
+            <p class="muted" style="margin:2px 0 6px; font-size:.76rem;">Entrega: ${esc(o.endereco || 'endereço não informado')}</p>
+            <select id="ped-st-${o.id}">${opts}</select>
+            <input id="ped-rt-${o.id}" placeholder="Código de rastreio (opcional)" value="${esc(o.rastreio || '')}">
+            <button class="btn-primary btn-sm" style="margin-top:6px;" onclick="admSalvarPedido('${o.id}')">Salvar pedido</button></div>`;
+        }).join('') || '<p class="muted">Nenhum pedido de etiquetas.</p>');
+    }
+    async function admSalvarPedido(id) {
+      if (!admSB) return;
+      const { error } = await admSB.rpc('admin_atualizar_pedido', { p_id: id, p_status: A('ped-st-' + id).value, p_rastreio: A('ped-rt-' + id).value });
+      if (error) return toast('Erro ao salvar: ' + error.message);
+      toast('Pedido atualizado.'); admRecarregar();
+    }
+    async function admSalvarCfg(pares) {
+      for (const [chave, v] of pares) {
+        if (isNaN(v) || v < 0) return toast('Informe valores válidos (0 ou maior).');
+        const { error } = await admSB.rpc('admin_salvar_config', { p_chave: chave, p_valor: v });
+        if (error) return toast(error.message);
+      }
+      toast('Salvo.'); admRecarregar();
+    }
+    function admSalvarCustos() { admSalvarCfg([['custo_etiqueta_un', numBR(A('cfg-custo').value)], ['custo_envio_pedido', numBR(A('cfg-envio').value)]]); }
+    function admSalvarTaxa() { admSalvarCfg([['taxa_mp_pct', numBR(A('cfg-taxa').value)]]); }
+
+    // ----- aba Finanças -----
+    function admHtmlFinancas() {
+      const c = ADM._c, cfg = c.cfg, totPrev = c.meses.reduce((s, m) => s + m.a + m.b, 0);
+      const corRes = c.resultado >= 0 ? '#4ADE80' : '#F87171';
+      return `<div class="adm-box"><h3>Receita dos últimos 6 meses</h3>${admBarras(c.hist)}<div class="adm-tip">Toque numa barra para ver o valor.</div></div>`
+        + `<div class="adm-box"><h3>Resultado estimado</h3>
+          <div class="adm-linha"><span>Receita bruta (tudo que já entrou)</span><b>${fmtBRL(c.receitaTotal)}</b></div>
+          <div class="adm-linha"><span>Taxa do Mercado Pago (%)</span><span><input id="cfg-taxa" inputmode="decimal" style="width:70px; display:inline-block;" value="${String(cfg.taxa_mp_pct ?? 0).replace('.', ',')}"> <button class="btn-outline btn-sm" onclick="admSalvarTaxa()">Salvar</button></span></div>
+          <div class="adm-linha"><span>Receita líquida</span><b>${fmtBRL(c.liquida)}</b></div>
+          <div class="adm-linha"><span>(−) Custo com QR codes</span><b>${fmtBRL(c.custoEt)}</b></div>
+          <div class="adm-linha"><span><strong>Resultado</strong></span><b style="color:${corRes};">${fmtBRL(c.resultado)}</b></div>
+          <p class="muted" style="margin-top:6px; font-size:.7rem;">Não inclui impostos nem outros custos. Informe a taxa que o Mercado Pago cobra na sua conta.</p></div>`
+        + `<div class="adm-box"><h3>Previsão mês a mês</h3>${c.meses.map(m => `<div class="adm-linha"><span>${m.lab}</span><span>${fmtBRL(m.a + m.b)} <span class="muted">(pagantes ${fmtBRL(m.a)} • testes ${fmtBRL(m.b)})</span></span></div>`).join('')}<div class="adm-linha"><b>Total em 6 meses</b><b>${fmtBRL(totPrev)}</b></div><p class="muted" style="margin-top:6px; font-size:.7rem;">Calculada com os ajustes de renovação da aba Resumo.</p></div>`
+        + '<div class="adm-box"><h3>Pagamentos recentes</h3>' + (ADM.pagamentos.map(g => `<div class="adm-linha"><span>${esc(g.nome)}<br><span class="muted" style="font-size:.7rem;">${esc(g.plano_nome)}${g.envia_etiquetas && g.status === 'aprovado' ? ' • 📦 enviar etiquetas' : ''}</span></span><span style="text-align:right;">${fmtBRL(g.valor)}<br><span class="adm-pill ${g.status === 'aprovado' ? 'ok' : g.status === 'cancelado' ? 'bad' : 'warn'}">${g.status === 'aprovado' ? 'pago' : g.status}</span></span></div>`).join('') || '<p class="muted">Nenhum pagamento ainda.</p>') + '</div>';
     }
 
     // ===================== FLUXO PÚBLICO (VIA QR) =====================
