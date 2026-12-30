@@ -142,6 +142,44 @@
     .ins-banner button { width:auto; flex:0 0 auto; margin:0; white-space:nowrap; }
     .ins-banner .btn-primary { padding:7px 14px; font-size:13px; }
     .ins-banner .ins-x { background:none; border:0; box-shadow:none; padding:0 4px; font-size:22px; line-height:1; color:var(--muted); cursor:pointer; }
+    /* ===== Orçamento detalhado + Catálogo (bloco novo, isolado) ===== */
+    .orc-item { background: var(--card-elev); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .orc-item input, .orc-item select { margin-bottom: 8px; }
+    .orc-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .orc-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .orc-item-top { display: flex; gap: 8px; align-items: flex-start; }
+    .orc-item-top input { flex: 1; }
+    .orc-sub { font-size: 0.78rem; margin: 0 0 6px; }
+    .orc-alertas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .orc-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .orc-int { color: #FBBF24; }
+    .orc-erro { color: #F87171; }
+    .orc-interno { border: 1px dashed rgba(251,191,36,0.6); border-radius: 14px; padding: 12px; margin: 12px 0; background: rgba(245,158,11,0.06); }
+    .orc-int-tit { font-size: 0.78rem; font-weight: 700; color: #FBBF24; margin-bottom: 8px; }
+    .orc-linha { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 0.82rem; }
+    .orc-linha.total { border-top: 1px solid rgba(255,255,255,0.12); margin-top: 4px; padding-top: 8px; font-weight: 700; }
+    .orc-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .orc-bloco-titulo { font-size: 0.88rem; font-weight: 700; margin: 14px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+    .orc-paper { background: #ffffff; color: #111827; border-radius: 10px; padding: 22px; font-size: 0.82rem; line-height: 1.5; }
+    .orc-paper table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; }
+    .orc-paper th, .orc-paper td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; font-size: 0.78rem; vertical-align: top; }
+    .orc-paper th { background: #F1F5F9; color: #0F172A; }
+    .orc-paper .orc-doc-topo { border-bottom: 2px solid #091B2C; padding-bottom: 12px; margin-bottom: 14px; display: flex; justify-content: space-between; gap: 12px; }
+    .orc-paper h4 { margin: 14px 0 4px; font-size: 0.82rem; color: #091B2C; }
+    .orc-paper .orc-total-final { margin-top: 10px; padding: 10px; background: #F1F5F9; border-left: 4px solid #18A8D8; font-size: 1rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .orc-paper .orc-linha-ass { margin-top: 26px; border-top: 1px solid #94A3B8; padding-top: 4px; font-size: 0.72rem; color: #475569; }
+    .orc-paper .orc-logo-app { display: inline-block; background: #091B2C; padding: 8px 14px; border-radius: 8px; margin-bottom: 8px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .orc-lista-card { background: var(--card-elev); border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+    @media print {
+      body.print-orc { padding: 0 !important; min-height: 0 !important; background: #ffffff !important; }
+      body.print-orc > *:not(#modalOrcPdf) { display: none !important; }
+      body.print-orc #modalOrcPdf, body.print-orc #modalOrcPdf * { visibility: visible; }
+      body.print-orc #modalOrcPdf { position: static; display: block !important; background: #ffffff; }
+      body.print-orc #modalOrcPdf .modal-sheet { max-height: none; overflow: visible; background: #ffffff; border: 0; padding: 0; max-width: none; border-radius: 0; }
+      body.print-orc #modalOrcPdf .no-print { display: none !important; }
+      body.print-orc .orc-paper { border-radius: 0; padding: 8px; }
+      body.print-orc .orc-paper tr { page-break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
@@ -265,6 +303,16 @@
         <strong>📲 Instalar o app</strong>
         <p class="muted" style="margin:4px 0 10px;">Deixe o AgendaAr Tec na tela inicial do celular e use até sem sinal.</p>
         <button class="btn-primary btn-sm" style="width:auto;" onclick="insClick()">Como instalar</button>
+      </div>
+      <div class="card" id="cardOrcamentos">
+        <strong style="font-size:0.95rem;">Catálogo e orçamentos</strong>
+        <p class="muted" style="margin:4px 0 10px;">Monte orçamentos detalhados (por voz ou manual) com catálogo de preços, controle interno de lucro e PDF para o cliente.</p>
+        <div style="display:grid; gap:8px;">
+          <button class="btn-primary" onclick="orcAbrirNovo()">+ Novo orçamento detalhado</button>
+          <button class="btn-outline" onclick="orcAbrirLista()">Meus orçamentos</button>
+          <button class="btn-outline" onclick="catAbrir()">Catálogo de preços</button>
+        </div>
+        <div id="orcPendInfo" class="muted" style="margin-top:8px;"></div>
       </div>
       <div class="card">
         <strong style="font-size:0.95rem;">Minha Assinatura</strong>
@@ -497,6 +545,59 @@
     <canvas id="qrCanvas" style="margin:0 auto;"></canvas>
     <p class="muted" id="qrUrlTexto" style="word-break:break-all; margin:10px 0; font-size:0.72rem;"></p>
     <button class="btn-primary" onclick="baixarQr()">Baixar Imagem PNG</button>
+  </div></div>
+
+    <!-- ================= ORÇAMENTO DETALHADO + CATÁLOGO (bloco novo) ================= -->
+  <datalist id="orcUnidades"><option value="un"><option value="m"><option value="kg"><option value="g"><option value="l"><option value="h"><option value="diária"><option value="pacote"></datalist>
+  <datalist id="orcCategorias"></datalist>
+
+  <!-- MODAL: CATÁLOGO DE PREÇOS -->
+  <div id="modalCatalogo" class="modal"><div class="modal-sheet">
+    <div class="orc-topo"><strong>Catálogo de preços</strong><button class="btn-outline btn-sm" onclick="catFechar()">Fechar</button></div>
+    <p class="muted" style="margin-bottom:10px;">Materiais, serviços e mão de obra. Custo e preço de venda são seus; o custo nunca aparece para o cliente.</p>
+    <button class="btn-primary" onclick="catAbrirForm(null)">+ Novo item</button>
+    <input id="catBusca" type="search" placeholder="Buscar no catálogo..." oninput="catRenderLista()" style="margin-top:12px;">
+    <div id="catLista"></div>
+  </div></div>
+
+  <!-- MODAL: ITEM DO CATÁLOGO (fica acima dos outros) -->
+  <div id="modalCatItem" class="modal" style="z-index:70;"><div class="modal-sheet">
+    <div class="orc-topo"><strong id="catFormTitulo">Item do catálogo</strong><button class="btn-outline btn-sm" onclick="catFecharForm()">Cancelar</button></div>
+    <label>Nome</label><input id="catNome" placeholder="Ex: Tubo de cobre 1/4">
+    <label>Categoria</label><input id="catCategoria" list="orcCategorias" placeholder="Ex: Tubulação">
+    <label>Tipo</label>
+    <select id="catTipo"><option value="material">Material</option><option value="servico">Serviço</option><option value="mao_de_obra">Mão de obra</option></select>
+    <label>Unidade</label><input id="catUnidade" list="orcUnidades" placeholder="un, m, kg, h, diária...">
+    <label>Custo unitário (R$) — interno, pode deixar vazio</label><input id="catCusto" inputmode="decimal" placeholder="Ex: 18,50">
+    <label>Preço de venda padrão (R$)</label><input id="catVenda" inputmode="decimal" placeholder="Ex: 35,00">
+    <label style="display:flex; align-items:center; gap:8px;"><input id="catAtivo" type="checkbox" style="width:auto; margin:0;"> Ativo (aparece em novos orçamentos)</label>
+    <button class="btn-primary" style="margin-top:12px;" onclick="catSalvar()">Salvar item</button>
+  </div></div>
+
+  <!-- MODAL: LISTA / HISTÓRICO DE ORÇAMENTOS -->
+  <div id="modalOrcLista" class="modal"><div class="modal-sheet">
+    <div class="orc-topo"><strong>Meus orçamentos</strong><button class="btn-outline btn-sm" onclick="orcFecharLista()">Fechar</button></div>
+    <button class="btn-primary" onclick="orcFecharLista(); orcAbrirNovo()">+ Novo orçamento detalhado</button>
+    <input id="orcBuscaLista" type="search" placeholder="Buscar por cliente, número ou serviço..." oninput="orcRenderLista()" style="margin-top:12px;">
+    <select id="orcFiltroStatus" onchange="orcRenderLista()">
+      <option value="">Todas as situações</option><option value="rascunho">Rascunho</option><option value="enviado">Enviado</option>
+      <option value="aprovado">Aprovado</option><option value="recusado">Recusado / cancelado</option><option value="expirado">Expirado</option>
+    </select>
+    <div id="orcListaCards"></div>
+  </div></div>
+
+  <!-- MODAL: EDITOR DO ORÇAMENTO (conteúdo montado por orcRenderEditor) -->
+  <div id="modalOrcamento" class="modal"><div class="modal-sheet" id="orcEdSheet"></div></div>
+
+  <!-- MODAL: PDF DO CLIENTE (só valores de venda) -->
+  <div id="modalOrcPdf" class="modal"><div class="modal-sheet">
+    <div class="no-print orc-topo"><strong>Orçamento para o cliente</strong><button class="btn-outline btn-sm" onclick="orcFecharPdf()">Fechar</button></div>
+    <div id="printOrc" class="orc-paper"></div>
+    <div class="no-print" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;">
+      <button class="btn-primary" onclick="orcImprimir()">Salvar PDF / Imprimir</button>
+      <button class="btn-wa" onclick="orcEnviarWhats()">Abrir WhatsApp</button>
+    </div>
+    <p class="no-print muted" style="margin-top:10px;">1) Toque em "Salvar PDF / Imprimir" e escolha "Salvar como PDF". 2) Toque em "Abrir WhatsApp" e anexe o PDF na conversa. Ao abrir o WhatsApp, o orçamento passa para "Enviado". O PDF não mostra custo, margem nem lucro.</p>
   </div></div>
 
   <nav id="navBar" class="nav-bar" style="display:none;">
@@ -1037,11 +1138,13 @@
         const nomeCliente = ag.clientes?.nome_ou_razao || ag.solicitante_nome || 'Cliente';
         let botoes = '';
         if (ag.status === 'pendente') {
-          botoes = `<button class="btn-primary btn-sm" onclick="registrarOrcamento('${esc(ag.id)}')">Registrar Orçamento</button>`;
+          botoes = `<button class="btn-primary btn-sm" onclick="registrarOrcamento('${esc(ag.id)}')">Registrar Orçamento</button>
+            <button class="btn-outline btn-sm" onclick="orcAbrirDeAgendamento('${esc(ag.id)}')">Orçamento detalhado</button>`;
         } else if (ag.status === 'aguardando_aprovacao') {
           botoes = `<span class="badge badge-warn">Orçamento: R$ ${Number(ag.valor_orcamento || 0).toFixed(2)}</span>
             <button class="btn-primary btn-sm" onclick="marcarAprovado('${esc(ag.id)}')">Cliente Aceitou</button>
-            <button class="btn-outline btn-sm" onclick="marcarRecusado('${esc(ag.id)}')">Recusou</button>`;
+            <button class="btn-outline btn-sm" onclick="marcarRecusado('${esc(ag.id)}')">Recusou</button>${typeof orcTemDetalhado === 'function' && orcTemDetalhado(ag.id) ? `
+            <button class="btn-outline btn-sm" onclick="orcAbrirDeAgendamento('${esc(ag.id)}')">Ver orçamento detalhado</button>` : ''}`;
         } else if (['confirmado', 'a_caminho', 'em_andamento'].includes(ag.status)) {
           const cli = ag.cliente_id ? `'${esc(ag.cliente_id)}'` : 'null';
           const val = ag.valor_orcamento != null ? Number(ag.valor_orcamento) : 'null';
@@ -2139,6 +2242,991 @@
       else if (!navigator.onLine) { const snap = lerSnapshot(); if (snap) usarSnapshot(snap); } // sem sinal e sem poder renovar o login: mostra os dados salvos
       processarFila();
     })();
+  </script>
+  <script>
+// ===================== ORÇAMENTO DETALHADO + CATÁLOGO (bloco novo, isolado) =====================
+// Este bloco NÃO altera nenhuma função existente. Usa só utilitários que já existem no app
+// (state, sb, gerarId, esc, toast, hojeISO, fmtData, waLink, ehErroDeRede, exigirAssinatura,
+// atualizarAgendamento, listaEquipamentosAchatada). Tem fila offline PRÓPRIA (aat_fila_orc_v1),
+// que nunca descarta nada em silêncio: o que falhar 5 vezes fica guardado em aat_fila_orc_falhas_v1.
+const ORC_CACHE_KEY = 'aat_orc_cache_v1';
+const ORC_FILA_KEY = 'aat_fila_orc_v1';
+const ORC_FALHAS_KEY = 'aat_fila_orc_falhas_v1';
+const ORC_TIPOS = { material: 'Material', servico: 'Serviço', mao_de_obra: 'Mão de obra' };
+const ORC_CATEGORIAS_PADRAO = ['Limpeza', 'Manutenção', 'Instalação', 'Carga de gás', 'Tubulação', 'Suporte', 'Gás', 'Elétrica', 'Outros'];
+const ORC_STATUS_LABEL = { rascunho: 'Rascunho', enviado: 'Enviado', aprovado: 'Aprovado', recusado: 'Recusado / cancelado', expirado: 'Expirado' };
+const ORC_STATUS_CLASSE = { rascunho: 'badge-cyan', enviado: 'badge-warn', aprovado: 'badge-ok', recusado: 'badge-danger', expirado: 'badge-danger' };
+const ORC = { catalogo: [], orcamentos: [], carregadoUid: null, buscando: false, ed: null, edDirty: false, texto: '', pickerAlvo: null, catEdId: null, catCallback: null, pdfId: null, voz: { rec: null, ativo: false, erro: false }, confirmaExcluir: false };
+
+// Logo padrão do AgendaAr Tec (usada no PDF quando o técnico não tem logo própria)
+const ORC_LOGO_APP = 'data:image/png;base64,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';
+// ---------- utilitários ----------
+function orcUid() { return (typeof state !== 'undefined' && state && state.tecnico) ? state.tecnico.id : null; }
+function orcR2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function orcMoeda(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+function orcFmtQtd(q) { return String(+Number(q).toFixed(3)).replace('.', ','); }
+function orcFmtNum(n) { return (n === null || n === undefined || n === '') ? '' : String(n).replace('.', ','); }
+// "" -> null | "1.200,50" -> 1200.5 | "2,5" -> 2.5 | inválido -> NaN
+function orcNum(str) {
+  if (typeof str === 'number') return Number.isFinite(str) ? str : NaN;
+  let s = String(str === null || str === undefined ? '' : str).trim().replace(/^r\$\s*/i, '');
+  if (s === '') return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+function orcV(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function orcLerLS(k, def) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? def : v; } catch (e) { return def; } }
+function orcGravarLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function orcAbrirModal(id) { document.getElementById(id).classList.add('open'); }
+function orcFecharModal(id) { document.getElementById(id).classList.remove('open'); }
+function orcStrip(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function orcGerarNumero() { return 'ORC-' + new Date().getFullYear() + '-' + gerarId().replace(/-/g, '').slice(0, 6).toUpperCase(); }
+function orcTxt(v) { const s = String(v === null || v === undefined ? '' : v).trim(); return s === '' ? null : s; }
+
+// ---------- cálculo (custo, venda, lucro) ----------
+function orcCalcular(o) {
+  const it = o.itens || o.orcamento_itens || [];
+  let custoMat = 0, custoMO = 0, vendaMat = 0, vendaServ = 0;
+  it.forEach(i => {
+    const q = Number(i.quantidade) || 0;
+    const c = orcR2(q * (Number(i.custo_unitario) || 0)), v = orcR2(q * (Number(i.preco_venda) || 0));
+    if (i.tipo === 'material') { custoMat += c; vendaMat += v; } else { custoMO += c; vendaServ += v; }
+  });
+  const outros = orcR2(o.outros_custos), desc = orcR2(o.desconto), acr = orcR2(o.acrescimo);
+  const custoTotal = orcR2(custoMat + custoMO + outros);
+  const subtotal = orcR2(vendaMat + vendaServ);
+  const cobrado = orcR2(subtotal + acr - desc);
+  const lucro = orcR2(cobrado - custoTotal);
+  return { custoMat: orcR2(custoMat), custoMO: orcR2(custoMO), outros, custoTotal, vendaMat: orcR2(vendaMat), vendaServ: orcR2(vendaServ), subtotal, desc, acr, cobrado, lucro, margem: cobrado > 0 ? (lucro / cobrado) * 100 : null };
+}
+
+// ---------- fila offline PRÓPRIA ----------
+function orcFila() { return orcLerLS(ORC_FILA_KEY, []); }
+function orcEnfileirar(tipo, payload) {
+  const f = orcFila();
+  f.push({ id: gerarId(), tipo, tecnico_id: orcUid(), payload, criadoEm: new Date().toISOString(), tentativas: 0 });
+  if (!orcGravarLS(ORC_FILA_KEY, f)) toast('⚠️ Sem espaço no aparelho para guardar. Libere espaço e salve de novo.', null, 9000);
+  orcAtualizarBadge();
+}
+function orcAplicarJobLocal(j) {
+  const p = j.payload;
+  if (j.tipo === 'cat_upsert') {
+    const i = ORC.catalogo.findIndex(x => x.id === p.item.id);
+    if (i >= 0) ORC.catalogo[i] = p.item; else ORC.catalogo.push(p.item);
+  } else if (j.tipo === 'orc_upsert') {
+    const o = Object.assign({}, p.orc, { orcamento_itens: p.itens });
+    const i = ORC.orcamentos.findIndex(x => x.id === o.id);
+    if (i >= 0) ORC.orcamentos[i] = o; else ORC.orcamentos.unshift(o);
+  } else if (j.tipo === 'orc_delete') {
+    ORC.orcamentos = ORC.orcamentos.filter(x => x.id !== p.id);
+  }
+}
+async function orcExecutarJob(j) {
+  const p = j.payload;
+  try {
+    if (j.tipo === 'cat_upsert') {
+      const { error } = await sb.from('catalogo_itens').upsert(p.item, { onConflict: 'id' });
+      return error ? { ok: false, error } : { ok: true };
+    }
+    if (j.tipo === 'orc_upsert') {
+      const { error: e1 } = await sb.from('orcamentos').upsert(p.orc, { onConflict: 'id' });
+      if (e1) return { ok: false, error: e1 };
+      if (p.itens.length) {
+        const { error: e2 } = await sb.from('orcamento_itens').upsert(p.itens, { onConflict: 'id' });
+        if (e2) return { ok: false, error: e2 };
+      }
+      let q = sb.from('orcamento_itens').delete().eq('orcamento_id', p.orc.id);
+      if (p.itens.length) q = q.not('id', 'in', '(' + p.itens.map(i => i.id).join(',') + ')');
+      const { error: e3 } = await q;
+      return e3 ? { ok: false, error: e3 } : { ok: true };
+    }
+    if (j.tipo === 'orc_delete') {
+      const { error } = await sb.from('orcamentos').delete().eq('id', p.id);
+      return error ? { ok: false, error } : { ok: true };
+    }
+    return { ok: false, error: { message: 'tipo de pendência desconhecido: ' + j.tipo } }; // nunca descarta: vai para as falhas
+  } catch (err) { return { ok: false, error: err }; }
+}
+let orcProcessando = false;
+async function orcProcessarFila() {
+  const uid = orcUid();
+  if (orcProcessando || !navigator.onLine || !uid) return;
+  const fila = orcFila();
+  if (!fila.length) return;
+  orcProcessando = true;
+  const restante = [], vistos = new Set();
+  let algo = false, semRede = false;
+  try {
+    for (const job of fila) {
+      vistos.add(job.id);
+      if (job.tecnico_id !== uid || semRede) { restante.push(job); continue; }
+      const r = await orcExecutarJob(job);
+      if (r.ok) { algo = true; continue; }
+      if (ehErroDeRede(r.error)) { restante.push(job); semRede = true; continue; }
+      job.tentativas = (job.tentativas || 0) + 1;
+      job.ultimoErro = String((r.error && r.error.message) || '');
+      if (job.tentativas < 5) restante.push(job);
+      else {
+        const f = orcLerLS(ORC_FALHAS_KEY, []); f.push(job); orcGravarLS(ORC_FALHAS_KEY, f);
+        toast('⚠️ Um item não foi enviado após várias tentativas. Está guardado: veja em Conta > Catálogo e orçamentos.', null, 9000);
+      }
+    }
+  } finally {
+    fila.forEach(j => { if (!vistos.has(j.id) && !restante.some(r => r.id === j.id)) restante.push(j); });
+    const novos = orcFila().filter(j => !fila.some(f => f.id === j.id)); // enfileirados enquanto processava
+    orcGravarLS(ORC_FILA_KEY, restante.concat(novos));
+    orcProcessando = false;
+    orcAtualizarBadge();
+  }
+  if (algo) await orcCarregar(true);
+}
+function orcReenviarFalhas() {
+  const f = orcLerLS(ORC_FALHAS_KEY, []);
+  if (!f.length) return;
+  f.forEach(j => { j.tentativas = 0; });
+  orcGravarLS(ORC_FILA_KEY, orcFila().concat(f));
+  orcGravarLS(ORC_FALHAS_KEY, []);
+  orcAtualizarBadge();
+  toast('Tentando enviar de novo…');
+  orcProcessarFila();
+}
+function orcAtualizarBadge() {
+  const el = document.getElementById('orcPendInfo');
+  if (!el) return;
+  const uid = orcUid();
+  const pend = orcFila().filter(j => !uid || j.tecnico_id === uid).length;
+  const falhas = orcLerLS(ORC_FALHAS_KEY, []).filter(j => !uid || j.tecnico_id === uid);
+  let h = '';
+  if (pend) h += `⏳ ${pend} pendente${pend > 1 ? 's' : ''} de envio ao servidor (sai sozinho quando tiver internet).`;
+  if (falhas.length) h += `${h ? '<br>' : ''}<span class="orc-erro">⚠️ ${falhas.length} com erro de envio (guardado${falhas.length > 1 ? 's' : ''} no aparelho). Último erro: ${esc(falhas[falhas.length - 1].ultimoErro || 'desconhecido')}</span> <button class="btn-link" onclick="orcReenviarFalhas()">Tentar de novo</button>`;
+  el.innerHTML = h;
+}
+
+// ---------- carga de dados (cache local + servidor) ----------
+function orcSalvarCache() {
+  const uid = orcUid(); if (!uid) return;
+  orcGravarLS(ORC_CACHE_KEY, { uid, catalogo: ORC.catalogo, orcamentos: ORC.orcamentos, quando: Date.now() });
+}
+async function orcCarregar(forcar) {
+  const uid = orcUid(); if (!uid) return false;
+  if (ORC.carregadoUid && ORC.carregadoUid !== uid) { ORC.catalogo = []; ORC.orcamentos = []; ORC.carregadoUid = null; }
+  if (!ORC.carregadoUid) {
+    const c = orcLerLS(ORC_CACHE_KEY, null);
+    const temCache = !!(c && c.uid === uid);
+    if (temCache) { ORC.catalogo = c.catalogo || []; ORC.orcamentos = c.orcamentos || []; }
+    orcFila().filter(j => j.tecnico_id === uid).forEach(orcAplicarJobLocal);
+    ORC.carregadoUid = uid;
+    if (temCache && navigator.onLine) { orcBuscarRede(); return true; } // mostra o cache já e atualiza em segundo plano
+  } else if (!forcar) return true;
+  return orcBuscarRede();
+}
+async function orcBuscarRede() {
+  const uid = orcUid();
+  if (!uid || !navigator.onLine || ORC.buscando) return false;
+  ORC.buscando = true;
+  try {
+    const limite = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000));
+    const [a, b] = await Promise.race([Promise.all([
+      sb.from('catalogo_itens').select('*').order('nome'),
+      sb.from('orcamentos').select('*, orcamento_itens(*)').order('criado_em', { ascending: false })
+    ]), limite]);
+    if (a.error) throw a.error;
+    if (b.error) throw b.error;
+    ORC.catalogo = a.data || []; ORC.orcamentos = b.data || [];
+    orcFila().filter(j => j.tecnico_id === uid).forEach(orcAplicarJobLocal); // alterações ainda não enviadas valem mais que o servidor
+    orcSalvarCache();
+    orcRefrescarTelas();
+    return true;
+  } catch (e) {
+    if (!ehErroDeRede(e)) toast('Erro ao carregar orçamentos/catálogo: ' + ((e && e.message) || e), null, 6000);
+    return false;
+  } finally { ORC.buscando = false; }
+}
+function orcRefrescarTelas() {
+  if (document.getElementById('modalCatalogo').classList.contains('open')) catRenderLista();
+  if (document.getElementById('modalOrcLista').classList.contains('open')) orcRenderLista();
+  if (document.getElementById('orcPickLista')) orcPickerLista();
+  catAtualizarDatalist();
+}
+function orcTemDetalhado(agId) {
+  if (ORC.orcamentos.some(o => o.agendamento_id === agId)) return true;
+  const c = orcLerLS(ORC_CACHE_KEY, null);
+  return !!(c && c.uid === orcUid() && (c.orcamentos || []).some(o => o.agendamento_id === agId));
+}
+
+// ===================== CATÁLOGO =====================
+function catAtualizarDatalist() {
+  const dl = document.getElementById('orcCategorias'); if (!dl) return;
+  const cats = new Set(ORC_CATEGORIAS_PADRAO);
+  ORC.catalogo.forEach(c => { if (c.categoria) cats.add(c.categoria); });
+  dl.innerHTML = Array.from(cats).map(c => `<option value="${esc(c)}">`).join('');
+}
+async function catAbrir() {
+  await orcCarregar();
+  catAtualizarDatalist();
+  document.getElementById('catBusca').value = '';
+  catRenderLista();
+  orcAbrirModal('modalCatalogo');
+}
+function catFechar() { orcFecharModal('modalCatalogo'); }
+function catRenderLista() {
+  const q = orcStrip(orcV('catBusca')).toLowerCase();
+  const lista = ORC.catalogo.filter(c => !q || orcStrip(c.nome + ' ' + (c.categoria || '')).toLowerCase().includes(q))
+    .slice().sort((a, b) => (b.ativo === false ? -1 : 0) - (a.ativo === false ? -1 : 0) || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+  document.getElementById('catLista').innerHTML = lista.map(c => `
+    <div class="orc-lista-card" style="${c.ativo === false ? 'opacity:.55;' : ''}">
+      <div style="display:flex; justify-content:space-between; gap:8px;"><strong>${esc(c.nome)}</strong><span class="badge badge-cyan">${esc(ORC_TIPOS[c.tipo] || c.tipo)}</span></div>
+      <div class="muted">${esc(c.categoria || 'Sem categoria')} • por ${esc(c.unidade)}${c.ativo === false ? ' • <strong>Inativo</strong>' : ''}</div>
+      <div style="margin-top:4px;">Venda: <strong>${orcMoeda(c.preco_venda)}</strong> <span class="orc-int">· custo ${orcMoeda(c.custo_unitario)}</span></div>
+      <div class="orc-acoes" style="margin-top:8px;">
+        <button class="btn-outline btn-sm" onclick="catAbrirForm('${esc(c.id)}')">Editar</button>
+        <button class="btn-outline btn-sm" onclick="catAlternarAtivo('${esc(c.id)}')">${c.ativo === false ? 'Reativar' : 'Inativar'}</button>
+      </div>
+    </div>`).join('') || '<p class="muted" style="margin-top:12px;">Catálogo vazio. Toque em "+ Novo item" para cadastrar seus materiais, serviços e mão de obra com custo e preço de venda. O app nunca inventa preço.</p>';
+}
+function catAbrirForm(id, pre, callback) {
+  if (!exigirAssinatura()) return;
+  ORC.catEdId = id; ORC.catCallback = callback || null;
+  const c = id ? ORC.catalogo.find(x => x.id === id) : null;
+  const d = c || pre || {};
+  document.getElementById('catFormTitulo').textContent = c ? 'Editar item' : 'Novo item do catálogo';
+  document.getElementById('catNome').value = d.nome || '';
+  document.getElementById('catCategoria').value = d.categoria || '';
+  document.getElementById('catTipo').value = d.tipo || 'material';
+  document.getElementById('catUnidade').value = d.unidade || 'un';
+  document.getElementById('catCusto').value = orcFmtNum(d.custo_unitario);
+  document.getElementById('catVenda').value = orcFmtNum(d.preco_venda);
+  document.getElementById('catAtivo').checked = c ? c.ativo !== false : true;
+  catAtualizarDatalist();
+  orcAbrirModal('modalCatItem');
+}
+function catFecharForm() { orcFecharModal('modalCatItem'); ORC.catCallback = null; }
+function catSalvar() {
+  if (!exigirAssinatura()) return;
+  const nome = orcV('catNome').trim();
+  if (!nome) return toast('Informe o nome do item.');
+  let custo = orcNum(orcV('catCusto')); const venda = orcNum(orcV('catVenda'));
+  if (custo === null) custo = 0;
+  if (Number.isNaN(custo) || custo < 0) return toast('Custo inválido.');
+  if (venda === null) return toast('Informe o preço de venda (pode ser 0,00 se for sem cobrança).');
+  if (Number.isNaN(venda) || venda < 0) return toast('Preço de venda inválido.');
+  const ant = ORC.catEdId ? ORC.catalogo.find(x => x.id === ORC.catEdId) : null;
+  const agora = new Date().toISOString();
+  const item = {
+    id: ORC.catEdId || gerarId(), tecnico_id: orcUid(), nome, categoria: orcTxt(orcV('catCategoria')),
+    tipo: orcV('catTipo') || 'material', unidade: orcV('catUnidade').trim() || 'un',
+    custo_unitario: orcR2(custo), preco_venda: orcR2(venda), ativo: document.getElementById('catAtivo').checked,
+    criado_em: ant ? ant.criado_em : agora, atualizado_em: agora
+  };
+  orcPersistirCatalogo(item);
+  const cb = ORC.catCallback; ORC.catCallback = null;
+  orcFecharModal('modalCatItem');
+  toast('Item salvo no catálogo.');
+  catRenderLista();
+  if (cb) cb(item);
+}
+function orcPersistirCatalogo(item) {
+  orcEnfileirar('cat_upsert', { item });
+  orcAplicarJobLocal({ tipo: 'cat_upsert', payload: { item } });
+  orcSalvarCache();
+  catAtualizarDatalist();
+  orcProcessarFila();
+}
+function catAlternarAtivo(id) {
+  if (!exigirAssinatura()) return;
+  const c = ORC.catalogo.find(x => x.id === id); if (!c) return;
+  orcPersistirCatalogo(Object.assign({}, c, { ativo: c.ativo === false, atualizado_em: new Date().toISOString() }));
+  catRenderLista();
+}
+
+// ===================== INTERPRETADOR DE TEXTO (voz ou digitado) =====================
+// Local e determinístico: não usa IA, não inventa preço nem quantidade. O que não entender, marca.
+const ORC_NUM_PALAVRAS = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300, quatrocentos: 400, quatrocentas: 400, quinhentos: 500, quinhentas: 500, seiscentos: 600, seiscentas: 600, setecentos: 700, setecentas: 700, oitocentos: 800, oitocentas: 800, novecentos: 900, novecentas: 900 };
+const ORC_UNIDADE_MAP = { metro: 'm', metros: 'm', m: 'm', quilo: 'kg', quilos: 'kg', kg: 'kg', grama: 'g', gramas: 'g', g: 'g', litro: 'l', litros: 'l', l: 'l', hora: 'h', horas: 'h', h: 'h', diaria: 'diária', diarias: 'diária', pacote: 'pacote', pacotes: 'pacote', unidade: 'un', unidades: 'un', peca: 'un', pecas: 'un', un: 'un' };
+const ORC_UNID_SPEC = new Set(['btu', 'btus', 'polegada', 'polegadas', 'mm', 'cm', 'v', 'volt', 'volts', 'ampere', 'amperes', 'w', 'hp', 'graus']);
+const ORC_STOP = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'o', 'a', 'os', 'as', 'um', 'uma', 'com', 'para', 'no', 'na', 'em', 'tipo', 'pra', 'por']);
+
+function orcTokens(s) {
+  return orcStrip(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+    .filter(w => w && !ORC_STOP.has(w)).map(w => (w.length > 3 && w.endsWith('s')) ? w.slice(0, -1) : w);
+}
+function orcPalavrasParaNumeros(t) {
+  const toks = t.split(' '), out = [];
+  const val = w => ORC_NUM_PALAVRAS[orcStrip(w)];
+  let i = 0;
+  while (i < toks.length) {
+    const w = orcStrip(toks[i]);
+    if (val(toks[i]) !== undefined || w === 'mil') {
+      let total = 0, cur = 0, ult = i, k = i;
+      while (k < toks.length) {
+        const wk = orcStrip(toks[k]);
+        if (wk === 'mil') { total += (cur || 1) * 1000; cur = 0; ult = k; k++; continue; }
+        const v = val(toks[k]);
+        if (v !== undefined) { cur += v; ult = k; k++; continue; }
+        if (wk === 'e' && k > i && k + 1 < toks.length && (val(toks[k + 1]) !== undefined)) { k++; continue; }
+        break;
+      }
+      out.push(String(total + cur)); i = ult + 1;
+    } else { out.push(toks[i]); i++; }
+  }
+  return out.join(' ');
+}
+function orcSomaMeio(n) { return String(parseFloat(String(n).replace(',', '.')) + 0.5); }
+function orcParseSegmento(seg) {
+  let s = ' ' + seg.trim() + ' ', preco = null, qtd = null, unidade = '';
+  const mp = s.match(/r\$\s*(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:reais|real)\b/);
+  if (mp) {
+    const n = orcNum(mp[1] || mp[2]);
+    if (n !== null && !Number.isNaN(n)) preco = n;
+    s = s.slice(0, mp.index) + ' ' + s.slice(mp.index + mp[0].length);
+    let ant;
+    do { ant = s; s = s.replace(/\s+(?:por|a|de|cada|cobrar|valor|no valor|custa|custando|sai)\s*$/, ' '); } while (s !== ant);
+  }
+  const re = /(^|[\s(])(\d+(?:[.,]\d+)?)(?![\d\/])(\s+([a-zçáéíóúãõâêô]+))?/g;
+  let m;
+  while ((m = re.exec(s))) {
+    const palavra = m[4] ? orcStrip(m[4]) : '';
+    if (palavra && ORC_UNID_SPEC.has(palavra)) continue; // número de especificação (BTU, polegadas...), não é quantidade
+    const nQ = orcNum(m[2]);
+    if (nQ === null || Number.isNaN(nQ)) continue;
+    const u = m[4] ? (ORC_UNIDADE_MAP[m[4]] || ORC_UNIDADE_MAP[palavra]) : '';
+    qtd = nQ; unidade = u || '';
+    const ini = m.index + m[1].length;
+    const fim = u ? m.index + m[0].length : m.index + m[1].length + m[2].length;
+    s = s.slice(0, ini) + ' ' + s.slice(fim);
+    break;
+  }
+  let nome = s.replace(/[(),;:]+/g, ' ').replace(/\s+/g, ' ').trim(), ant;
+  do { ant = nome; nome = nome.replace(/^(?:de|do|da|dos|das|com|o|a|os|as|um|uma|para|pra)\s+/, ''); } while (nome !== ant);
+  nome = nome.replace(/\s+(?:de|do|da|e|com|para|por|a)$/, '').trim();
+  return { qtd, unidade, preco, nome };
+}
+function orcCasar(nome, catalogo) {
+  const S = new Set(orcTokens(nome));
+  if (!S.size) return { situacao: 'nao_encontrado', candidatos: [] };
+  const lista = [];
+  (catalogo || []).filter(c => c.ativo !== false).forEach(c => {
+    const T = orcTokens(c.nome);
+    if (!T.length) return;
+    if (T.some(t => /^\d+$/.test(t) && !S.has(t))) return; // medida do item (ex.: 3/8) precisa ter sido dita
+    const score = T.filter(t => S.has(t)).length / T.length;
+    if (score >= 0.6) lista.push({ c, score, n: T.length });
+  });
+  if (!lista.length) return { situacao: 'nao_encontrado', candidatos: [] };
+  lista.sort((a, b) => b.score - a.score || b.n - a.n);
+  const melhor = lista[0], outro = lista[1];
+  if (outro && outro.score >= melhor.score - 0.1 && outro.n >= melhor.n) return { situacao: 'ambiguo', candidatos: lista.slice(0, 4).map(x => x.c) };
+  return { situacao: 'ok', item: melhor.c, candidatos: [] };
+}
+function orcTipoProvavel(nome, unidade) {
+  const n = orcStrip(nome).toLowerCase();
+  if (/mao de obra/.test(n)) return 'mao_de_obra';
+  if (/instala|limpeza|higieniz|manuten|diagnost|visita|carga de gas|servico|reparo/.test(n)) return 'servico';
+  return unidade === 'h' ? 'mao_de_obra' : 'material';
+}
+function orcInterpretar(texto, catalogo) {
+  let t = String(texto || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const itens = [], obs = [];
+  if (!t) return { itens, obs };
+  t = orcPalavrasParaNumeros(t);
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s+(metros?|quilos?|kg|litros?|horas?|di[aá]rias?)\s+e\s+(?:meio|meia)\b/g, (m, n, u) => orcSomaMeio(n) + ' ' + u)
+    .replace(/(\d+(?:[.,]\d+)?)\s+e\s+(?:meio|meia)\b/g, (m, n) => orcSomaMeio(n))
+    .replace(/\b(?:meio|meia)\s+(metro|quilo|kg|litro|hora)/g, '0.5 $1');
+  const segs = t.split(/\s*(?:;|\.(?!\d)|,(?!\d)|\s+e\s+|\s+mais\s+|\s+tamb[eé]m\s+)\s*/);
+  segs.forEach(seg => {
+    if (!seg.trim()) return;
+    const p = orcParseSegmento(seg);
+    const m = p.nome ? orcCasar(p.nome, catalogo) : { situacao: 'nao_encontrado', candidatos: [] };
+    if (m.situacao === 'nao_encontrado' && p.qtd === null && p.preco === null) { obs.push(seg.trim()); return; }
+    const base = { id: gerarId(), quantidade: p.qtd, avisos: [], preco_falado: p.preco !== null, dif: null };
+    if (m.situacao === 'ok') {
+      const c = m.item;
+      if (p.unidade && p.unidade !== c.unidade) base.avisos.push(`Unidade dita (${p.unidade}) é diferente da do catálogo (${c.unidade})`);
+      itens.push(Object.assign(base, {
+        catalogo_item_id: c.id, nome: c.nome, tipo: c.tipo, unidade: p.unidade || c.unidade,
+        custo_unitario: Number(c.custo_unitario), preco_venda: p.preco !== null ? p.preco : Number(c.preco_venda),
+        encontrado_no_catalogo: true, situacao: 'ok', candidatos: []
+      }));
+      if (p.preco !== null && orcR2(p.preco) !== orcR2(c.preco_venda)) base.avisos.push(`Catálogo: ${orcMoeda(c.preco_venda)}`);
+    } else {
+      const nome = p.nome ? p.nome.charAt(0).toUpperCase() + p.nome.slice(1) : 'Item sem descrição';
+      itens.push(Object.assign(base, {
+        catalogo_item_id: null, nome, tipo: orcTipoProvavel(p.nome, p.unidade), unidade: p.unidade || 'un',
+        custo_unitario: null, preco_venda: p.preco, encontrado_no_catalogo: false,
+        situacao: m.situacao, candidatos: (m.candidatos || []).map(c => c.id)
+      }));
+    }
+  });
+  return { itens, obs };
+}
+
+// ===================== VOZ (Web Speech API) =====================
+function orcVozSuportada() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function orcVozEstado(txt, erro) {
+  const el = document.getElementById('orcVozEstado');
+  if (el) { el.textContent = txt; el.className = 'muted' + (erro ? ' orc-erro' : ''); }
+}
+function orcVozBtn(ouvindo) {
+  const b = document.getElementById('orcBtnMic');
+  if (b) b.textContent = ouvindo ? '⏹ Parar' : '🎤 Falar';
+}
+function orcVozAlternar() {
+  if (ORC.voz.ativo && ORC.voz.rec) { try { ORC.voz.rec.stop(); } catch (e) { /* ignora */ } orcVozEstado('Processando…'); return; }
+  if (!orcVozSuportada()) return orcVozEstado('Este navegador não tem reconhecimento de voz. Digite o texto e toque em "Interpretar", ou preencha os itens manualmente.', true);
+  if (!navigator.onLine) return orcVozEstado('Sem internet: a voz precisa de conexão. Digite o texto ou preencha manualmente.', true);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  const ta = document.getElementById('orcTexto');
+  const base = ta.value.trim();
+  ORC.voz.erro = false;
+  rec.onstart = () => { ORC.voz.ativo = true; orcVozBtn(true); orcVozEstado('🔴 Ouvindo… fale agora'); };
+  rec.onresult = ev => {
+    let final = '', interim = '';
+    for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) final += r[0].transcript + ' '; else interim += r[0].transcript; }
+    ta.value = ((base ? base + ' ' : '') + (final + interim)).trim();
+    ORC.texto = ta.value;
+  };
+  rec.onerror = ev => {
+    ORC.voz.erro = true;
+    const e = ev && ev.error;
+    if (e === 'not-allowed' || e === 'service-not-allowed') orcVozEstado('Permissão do microfone negada. Libere o microfone nas configurações do navegador, ou digite o texto / preencha manualmente.', true);
+    else if (e === 'no-speech') orcVozEstado('Não ouvi nada. Toque em Falar e tente de novo.', true);
+    else if (e === 'network') orcVozEstado('Sem conexão com o serviço de voz. Digite o texto ou preencha manualmente.', true);
+    else if (e === 'audio-capture') orcVozEstado('Microfone não encontrado.', true);
+    else if (e !== 'aborted') orcVozEstado('Erro no reconhecimento de voz (' + e + '). Digite o texto ou preencha manualmente.', true);
+  };
+  rec.onend = () => {
+    ORC.voz.ativo = false; orcVozBtn(false);
+    if (!ORC.voz.erro) orcVozEstado(ta.value.trim() !== base ? 'Transcrição concluída. Confira o texto, corrija se precisar e toque em "Interpretar".' : 'Não ouvi nada. Toque em Falar e tente de novo.');
+  };
+  ORC.voz.rec = rec;
+  try { rec.start(); } catch (e) { orcVozEstado('Não consegui iniciar o microfone.', true); }
+}
+function orcVozParar() { if (ORC.voz.ativo && ORC.voz.rec) { try { ORC.voz.rec.abort(); } catch (e) { /* ignora */ } } ORC.voz.ativo = false; }
+
+// ===================== EDITOR DO ORÇAMENTO =====================
+function orcNovoVazio(extra) {
+  return Object.assign({
+    id: gerarId(), numero: orcGerarNumero(), status: 'rascunho', cliente_id: '', equipamento_id: '', agendamento_id: null,
+    tipo_servico: '', descricao_servico: '', validade: '', prazo: '', forma_pagamento: '', garantia: '', obs_cliente: '', obs_internas: '',
+    outros_custos: 0, desconto: 0, acrescimo: 0, revisao_pendente: false, criado_em: new Date().toISOString(),
+    cliente_snapshot: null, equipamento_snapshot: null, tecnico_snapshot: null, itens: []
+  }, extra || {});
+}
+function orcParaEditor(o) {
+  const c = JSON.parse(JSON.stringify(o));
+  c.itens = (c.orcamento_itens || []).slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0)).map(i => Object.assign(i, {
+    quantidade: i.quantidade === null || i.quantidade === undefined ? null : Number(i.quantidade),
+    custo_unitario: i.custo_unitario === null || i.custo_unitario === undefined ? null : Number(i.custo_unitario),
+    preco_venda: i.preco_venda === null || i.preco_venda === undefined ? null : Number(i.preco_venda),
+    situacao: i.encontrado_no_catalogo ? 'ok' : 'manual', candidatos: [], avisos: [], preco_falado: false, dif: null
+  }));
+  delete c.orcamento_itens;
+  ['tipo_servico', 'descricao_servico', 'validade', 'prazo', 'forma_pagamento', 'garantia', 'obs_cliente', 'obs_internas', 'equipamento_id'].forEach(k => { if (c[k] === null || c[k] === undefined) c[k] = ''; });
+  ['outros_custos', 'desconto', 'acrescimo'].forEach(k => { c[k] = Number(c[k]) || 0; });
+  return c;
+}
+async function orcAbrirNovo() {
+  if (!exigirAssinatura()) return;
+  ORC.ed = orcNovoVazio();
+  await orcAbrirEditor();
+}
+async function orcAbrirDeAgendamento(agId) {
+  if (!exigirAssinatura()) return;
+  const ag = (state.agendamentos || []).find(a => a.id === agId);
+  if (!ag) return;
+  await orcCarregar();
+  const ex = ORC.orcamentos.find(o => o.agendamento_id === agId);
+  if (ex) return orcAbrir(ex.id);
+  const eq = listaEquipamentosAchatada(true).find(e => e.id === ag.equipamento_id);
+  const clienteId = ag.cliente_id || (eq && eq.clienteId) || '';
+  if (!clienteId) return toast('Não achei o cliente deste agendamento.');
+  ORC.ed = orcNovoVazio({ cliente_id: clienteId, equipamento_id: ag.equipamento_id || '', agendamento_id: agId, tipo_servico: ag.tipo_servico || '' });
+  await orcAbrirEditor();
+}
+async function orcAbrir(id) {
+  await orcCarregar();
+  const o = ORC.orcamentos.find(x => x.id === id);
+  if (!o) return toast('Orçamento não encontrado.');
+  orcFecharLista();
+  ORC.ed = orcParaEditor(o);
+  await orcAbrirEditor();
+}
+async function orcAbrirEditor() {
+  await orcCarregar();
+  ORC.edDirty = false; ORC.texto = ''; ORC.pickerAlvo = null; ORC.confirmaExcluir = false;
+  catAtualizarDatalist();
+  orcRenderEditor();
+  orcAbrirModal('modalOrcamento');
+}
+function orcOpcoesClientes(sel) {
+  return '<option value="">Selecione o cliente…</option>' + (state.clientes || []).map(c => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.nome_ou_razao)}</option>`).join('');
+}
+function orcOpcoesEquip(clienteId, sel) {
+  const c = (state.clientes || []).find(x => x.id === clienteId);
+  const eqs = c ? (c.equipamentos || []).filter(e => e.ativo !== false || e.id === sel) : [];
+  return '<option value="">Sem aparelho específico</option>' + eqs.map(e => `<option value="${esc(e.id)}" ${e.id === sel ? 'selected' : ''}>${esc(e.ambiente)} — ${esc(e.marca_modelo)}</option>`).join('');
+}
+function orcRenderEditor() {
+  const o = ORC.ed, lock = !!o.agendamento_id;
+  const sts = ['rascunho', 'enviado', 'aprovado', 'recusado'].concat(o.status === 'expirado' ? ['expirado'] : []);
+  document.getElementById('orcEdSheet').innerHTML = `
+    <div class="orc-topo"><div><strong>Orçamento detalhado</strong><div class="muted">${esc(o.numero)}</div></div>
+      <button class="btn-outline btn-sm" onclick="orcFecharEditor()">Fechar</button></div>
+    ${o.revisao_pendente ? `<div class="card" style="border-color:#F59E0B;"><strong>Cópia de outro orçamento</strong><p class="muted" style="margin:4px 0 8px;">Revise cliente, itens, quantidades e preços (veja os avisos de preço do catálogo). O PDF só é liberado depois de você confirmar.</p>
+      <button class="btn-outline btn-sm" onclick="orcConfirmarRevisao()">Revisei os preços e itens</button></div>` : ''}
+    <label>Cliente</label><select id="orcSelCliente" ${lock ? 'disabled' : ''} onchange="orcMudouCliente(this.value)">${orcOpcoesClientes(o.cliente_id)}</select>
+    <label>Aparelho</label><select id="orcSelEquip" ${lock ? 'disabled' : ''} onchange="orcSet('equipamento_id', this.value)">${orcOpcoesEquip(o.cliente_id, o.equipamento_id)}</select>
+    <label>Serviço</label><input value="${esc(o.tipo_servico)}" oninput="orcSet('tipo_servico', this.value)" placeholder="Ex: Instalação de split 12.000 BTU">
+    <label>Descrição / diagnóstico (aparece no PDF)</label><textarea id="orcDesc" rows="3" oninput="orcSet('descricao_servico', this.value)" placeholder="Medidas, diagnóstico, observações do serviço...">${esc(o.descricao_servico)}</textarea>
+
+    <div class="card" style="margin-top:6px;">
+      <strong>🎤 Descrever por voz ou texto</strong>
+      <p class="muted" style="margin:4px 0 8px;">Ex.: "duas horas de mão de obra, 3 metros de tubo de cobre e uma carga de gás". O app só preenche o que foi dito e marca o que não achar no catálogo.</p>
+      <textarea id="orcTexto" rows="3" oninput="ORC.texto = this.value" placeholder="Texto falado ou digitado...">${esc(ORC.texto)}</textarea>
+      <div id="orcVozEstado" class="muted">${orcVozSuportada() ? 'Pronto.' : 'Sem suporte de voz neste navegador: digite o texto ou preencha manualmente.'}</div>
+      <div class="orc-acoes" style="margin-top:8px;">
+        <button class="btn-outline btn-sm" id="orcBtnMic" onclick="orcVozAlternar()">🎤 Falar</button>
+        <button class="btn-primary btn-sm" onclick="orcInterpretarAcao()">Interpretar texto</button>
+      </div>
+      <p class="muted" style="margin-top:8px; font-size:0.7rem;">O app não grava nem guarda áudio nem o texto falado. O navegador pode enviar o áudio a um serviço de voz (ex.: Google no Chrome) para transformar em texto, e isso precisa de internet. Sem internet, preencha manualmente.</p>
+    </div>
+
+    <div class="orc-bloco-titulo"><span>Itens</span><span>Total: <strong id="orcTotalTopo"></strong></span></div>
+    <div id="orcItens"></div>
+    <div class="orc-acoes">
+      <button class="btn-outline btn-sm" onclick="orcPickerAbrir(null)">+ Do catálogo</button>
+      <button class="btn-outline btn-sm" onclick="orcAddManual()">+ Item manual</button>
+    </div>
+    <div id="orcPicker" class="card" style="display:none; margin-top:10px;">
+      <input id="orcPickBusca" type="search" placeholder="Buscar no catálogo..." oninput="orcPickerLista()">
+      <div id="orcPickLista"></div>
+      <button class="btn-outline btn-sm" onclick="orcPickerFechar()">Fechar busca</button>
+    </div>
+
+    <div class="orc-bloco-titulo"><span>Ajustes</span></div>
+    <div class="orc-grid3">
+      <div><label class="orc-int">Outros custos 🔒</label><input inputmode="decimal" value="${orcFmtNum(o.outros_custos || '')}" placeholder="Deslocamento..." oninput="orcSetNum('outros_custos', this.value)"></div>
+      <div><label>Desconto (R$)</label><input inputmode="decimal" value="${orcFmtNum(o.desconto || '')}" oninput="orcSetNum('desconto', this.value)"></div>
+      <div><label>Acréscimo (R$)</label><input inputmode="decimal" value="${orcFmtNum(o.acrescimo || '')}" oninput="orcSetNum('acrescimo', this.value)"></div>
+    </div>
+
+    <div class="orc-interno"><div class="orc-int-tit">🔒 Controle interno — NÃO aparece para o cliente</div><div id="orcResumo"></div></div>
+
+    <div class="orc-bloco-titulo"><span>Condições (só entram no PDF se preenchidas)</span></div>
+    <label>Válido até</label><input type="date" value="${esc(o.validade)}" onchange="orcSet('validade', this.value)">
+    <label>Prazo estimado</label><input value="${esc(o.prazo)}" oninput="orcSet('prazo', this.value)" placeholder="Ex: 1 dia útil">
+    <label>Forma de pagamento</label><input value="${esc(o.forma_pagamento)}" oninput="orcSet('forma_pagamento', this.value)" placeholder="Ex: Pix ou cartão">
+    <label>Garantia</label><input value="${esc(o.garantia)}" oninput="orcSet('garantia', this.value)" placeholder="Ex: 90 dias no serviço">
+    <label>Observações para o cliente</label><textarea rows="2" oninput="orcSet('obs_cliente', this.value)">${esc(o.obs_cliente)}</textarea>
+    <label class="orc-int">Anotações internas 🔒 (nunca saem no PDF)</label><textarea rows="2" oninput="orcSet('obs_internas', this.value)">${esc(o.obs_internas)}</textarea>
+    <label>Situação do orçamento</label>
+    <select onchange="orcSet('status', this.value)">${sts.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${ORC_STATUS_LABEL[s]}</option>`).join('')}</select>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+      <button class="btn-outline" onclick="orcSalvarClique()">Salvar rascunho</button>
+      <button class="btn-primary" onclick="orcGerarPdf()">Salvar e gerar PDF</button>
+    </div>
+    ${ORC.orcamentos.some(x => x.id === o.id) ? `<button class="btn-link" id="orcBtnExcluir" style="margin-top:12px;" onclick="orcExcluir()">Excluir este orçamento</button>` : ''}`;
+  orcRenderItens();
+}
+function orcRenderItens() {
+  const box = document.getElementById('orcItens'); if (!box) return;
+  box.innerHTML = ORC.ed.itens.map(orcHtmlItem).join('') || '<p class="muted">Nenhum item ainda. Descreva por voz/texto, ou adicione do catálogo ou manualmente.</p>';
+  orcRecalc();
+}
+function orcHtmlItem(i) {
+  const id = esc(i.id);
+  const tipos = Object.keys(ORC_TIPOS).map(k => `<option value="${k}" ${i.tipo === k ? 'selected' : ''}>${ORC_TIPOS[k]}</option>`).join('');
+  return `<div class="orc-item" id="orcIt-${id}">
+    <div class="orc-item-top"><input value="${esc(i.nome)}" placeholder="Descrição do item" oninput="orcSetItem('${id}', 'nome', this.value)">
+      <button class="btn-outline btn-sm" onclick="orcRemoverItem('${id}')" aria-label="Remover item">🗑</button></div>
+    <div class="orc-grid2">
+      <div><label>Tipo</label><select onchange="orcSetItem('${id}', 'tipo', this.value)">${tipos}</select></div>
+      <div><label>Unidade</label><input list="orcUnidades" value="${esc(i.unidade)}" oninput="orcSetItem('${id}', 'unidade', this.value)"></div>
+    </div>
+    <div class="orc-grid3">
+      <div><label>Qtd</label><input inputmode="decimal" value="${orcFmtNum(i.quantidade)}" oninput="orcSetItemNum('${id}', 'quantidade', this.value)"></div>
+      <div><label class="orc-int">Custo un. 🔒</label><input inputmode="decimal" value="${orcFmtNum(i.custo_unitario)}" oninput="orcSetItemNum('${id}', 'custo_unitario', this.value)"></div>
+      <div><label>Venda un.</label><input inputmode="decimal" value="${orcFmtNum(i.preco_venda)}" oninput="orcSetItemNum('${id}', 'preco_venda', this.value)"></div>
+    </div>
+    <div class="orc-sub" id="orcSub-${id}"></div>
+    <div class="orc-alertas" id="orcAl-${id}"></div>
+    <div class="orc-acoes">
+      <button class="btn-outline btn-sm" onclick="orcPickerAbrir('${id}')">Buscar no catálogo</button>
+      ${i.catalogo_item_id ? '' : `<button class="btn-outline btn-sm" onclick="orcCadastrarLinha('${id}')">Cadastrar no catálogo</button>`}
+      ${i.dif ? `<button class="btn-outline btn-sm" onclick="orcUsarPrecoAtual('${id}')">Usar preço atual do catálogo</button>` : ''}
+    </div>
+  </div>`;
+}
+// alertas: BLOQ = impede gerar PDF
+function orcAlertasItem(i) {
+  const a = [];
+  if (i.situacao === 'ambiguo') a.push({ t: 'Mais de uma opção no catálogo — escolha em "Buscar no catálogo"', bloq: true });
+  else if (i.situacao === 'nao_encontrado') a.push({ t: 'Não encontrado no catálogo' });
+  else if (i.situacao === 'manual' && !i.catalogo_item_id) a.push({ t: 'Item manual (fora do catálogo)' });
+  if (!(Number(i.quantidade) > 0)) a.push({ t: 'Informe a quantidade', bloq: true });
+  if (i.preco_venda === null || i.preco_venda === undefined || i.preco_venda === '') a.push({ t: 'Informe o preço de venda', bloq: true });
+  if (!String(i.nome || '').trim()) a.push({ t: 'Informe a descrição do item', bloq: true });
+  if (i.preco_falado) a.push({ t: 'Preço dito por voz — confira' });
+  if (i.dif) a.push({ t: `Catálogo mudou: venda ${orcMoeda(i.preco_venda)} → ${orcMoeda(i.dif.venda)}` });
+  (i.avisos || []).forEach(t => a.push({ t }));
+  if (i.custo_unitario === null || i.custo_unitario === undefined || i.custo_unitario === '') a.push({ t: 'Sem custo informado (o lucro pode estar acima do real)', int: true });
+  return a;
+}
+function orcRecalc() {
+  const o = ORC.ed; if (!o) return;
+  o.itens.forEach(i => {
+    const q = Number(i.quantidade) || 0;
+    const sub = document.getElementById('orcSub-' + i.id);
+    if (sub) sub.innerHTML = `Subtotal venda: <strong>${orcMoeda(orcR2(q * (Number(i.preco_venda) || 0)))}</strong> <span class="orc-int">· custo ${orcMoeda(orcR2(q * (Number(i.custo_unitario) || 0)))}</span>`;
+    const al = document.getElementById('orcAl-' + i.id);
+    if (al) al.innerHTML = orcAlertasItem(i).map(x => `<span class="badge ${x.bloq ? 'badge-danger' : 'badge-warn'}">${esc(x.t)}</span>`).join('');
+  });
+  const c = orcCalcular(o);
+  const r = document.getElementById('orcResumo');
+  if (r) r.innerHTML = `
+    <div class="orc-linha"><span>Custo dos materiais</span><span>${orcMoeda(c.custoMat)}</span></div>
+    <div class="orc-linha"><span>Custo de mão de obra / serviços</span><span>${orcMoeda(c.custoMO)}</span></div>
+    <div class="orc-linha"><span>Outros custos</span><span>${orcMoeda(c.outros)}</span></div>
+    <div class="orc-linha total"><span>Custo total estimado</span><span>${orcMoeda(c.custoTotal)}</span></div>
+    <div class="orc-linha total"><span>Valor cobrado do cliente</span><span>${orcMoeda(c.cobrado)}</span></div>
+    <div class="orc-linha total" style="color:${c.lucro >= 0 ? '#4ADE80' : '#F87171'};"><span>Lucro estimado</span><span>${orcMoeda(c.lucro)}${c.margem === null ? '' : ' (' + c.margem.toFixed(1).replace('.', ',') + '%)'}</span></div>
+    <p class="muted" style="margin-top:6px; font-size:0.7rem;">Não é lucro líquido: não inclui impostos, taxas, deslocamento nem custos que você não informou.${c.cobrado < 0 ? ' <span class="orc-erro">Desconto maior que o total.</span>' : ''}</p>`;
+  const t = document.getElementById('orcTotalTopo'); if (t) t.textContent = orcMoeda(c.cobrado);
+}
+function orcSet(campo, valor) { ORC.ed[campo] = valor; ORC.edDirty = true; }
+function orcSetNum(campo, valor) {
+  const n = orcNum(valor);
+  ORC.ed[campo] = (n === null || Number.isNaN(n) || n < 0) ? 0 : n;
+  ORC.edDirty = true; orcRecalc();
+}
+function orcItemPorId(id) { return ORC.ed.itens.find(i => i.id === id); }
+function orcSetItem(id, campo, valor) {
+  const i = orcItemPorId(id); if (!i) return;
+  i[campo] = valor; ORC.edDirty = true;
+  if (campo === 'tipo' || campo === 'nome') { /* só marca */ }
+  orcRecalc();
+}
+function orcSetItemNum(id, campo, valor) {
+  const i = orcItemPorId(id); if (!i) return;
+  const n = orcNum(valor);
+  i[campo] = (n === null) ? null : (Number.isNaN(n) || n < 0 ? null : n);
+  if (campo === 'preco_venda') { i.preco_falado = false; if (i.situacao === 'nao_encontrado') i.situacao = 'manual'; }
+  ORC.edDirty = true; orcRecalc();
+}
+function orcMudouCliente(id) {
+  ORC.ed.cliente_id = id; ORC.ed.equipamento_id = ''; ORC.edDirty = true;
+  document.getElementById('orcSelEquip').innerHTML = orcOpcoesEquip(id, '');
+}
+function orcRemoverItem(id) { ORC.ed.itens = ORC.ed.itens.filter(i => i.id !== id); ORC.edDirty = true; orcRenderItens(); }
+function orcAddManual() {
+  ORC.ed.itens.push({ id: gerarId(), catalogo_item_id: null, nome: '', tipo: 'material', unidade: 'un', quantidade: 1, custo_unitario: null, preco_venda: null, encontrado_no_catalogo: false, situacao: 'manual', candidatos: [], avisos: [], preco_falado: false, dif: null });
+  ORC.edDirty = true; orcRenderItens();
+}
+function orcUsarPrecoAtual(id) {
+  const i = orcItemPorId(id); if (!i || !i.dif) return;
+  i.preco_venda = i.dif.venda; i.custo_unitario = i.dif.custo; i.dif = null; ORC.edDirty = true; orcRenderItens();
+}
+function orcConfirmarRevisao() { ORC.ed.revisao_pendente = false; ORC.edDirty = true; orcRenderEditor(); toast('Revisão confirmada.'); }
+function orcInterpretarAcao() {
+  const texto = orcV('orcTexto').trim();
+  if (!texto) return orcVozEstado('Escreva ou fale o que será feito e toque em Interpretar.', true);
+  const r = orcInterpretar(texto, ORC.catalogo);
+  if (!r.itens.length && !r.obs.length) return orcVozEstado('Não consegui entender. Reescreva ou adicione os itens manualmente.', true);
+  ORC.ed.itens = ORC.ed.itens.concat(r.itens);
+  if (r.obs.length) {
+    const extra = r.obs.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('. ') + '.';
+    ORC.ed.descricao_servico = (ORC.ed.descricao_servico ? ORC.ed.descricao_servico.trim() + '\n' : '') + extra;
+    const d = document.getElementById('orcDesc'); if (d) d.value = ORC.ed.descricao_servico;
+  }
+  ORC.texto = ''; document.getElementById('orcTexto').value = '';
+  ORC.edDirty = true; orcRenderItens();
+  orcVozEstado(`${r.itens.length} item(ns) criado(s) para você revisar${r.obs.length ? `; ${r.obs.length} trecho(s) sem preço/quantidade foram para a descrição` : ''}. Confira quantidades e preços.`);
+}
+
+// ---- busca no catálogo (adicionar ou trocar a linha) ----
+function orcPickerAbrir(alvoId) {
+  ORC.pickerAlvo = alvoId;
+  const p = document.getElementById('orcPicker'); p.style.display = 'block';
+  const i = alvoId ? orcItemPorId(alvoId) : null;
+  document.getElementById('orcPickBusca').value = i ? i.nome : '';
+  orcPickerLista();
+  p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function orcPickerFechar() { ORC.pickerAlvo = null; const p = document.getElementById('orcPicker'); if (p) p.style.display = 'none'; }
+function orcPickerLista() {
+  const box = document.getElementById('orcPickLista'); if (!box) return;
+  const ativos = ORC.catalogo.filter(c => c.ativo !== false);
+  if (!ativos.length) { box.innerHTML = '<p class="muted">Catálogo vazio. <button class="btn-link" onclick="catAbrir()">Abrir catálogo</button></p>'; return; }
+  const toks = orcTokens(orcV('orcPickBusca'));
+  const lista = ativos.filter(c => { if (!toks.length) return true; const T = new Set(orcTokens(c.nome + ' ' + (c.categoria || ''))); return toks.some(t => T.has(t)); }).slice(0, 8);
+  box.innerHTML = lista.map(c => `<div class="item-row" style="margin-top:8px;"><div><strong>${esc(c.nome)}</strong><div class="muted">${esc(ORC_TIPOS[c.tipo])} • ${orcMoeda(c.preco_venda)} / ${esc(c.unidade)}</div></div>
+    <button class="btn-primary btn-sm" onclick="orcPickerEscolher('${esc(c.id)}')">Usar</button></div>`).join('') || '<p class="muted">Nada encontrado.</p>';
+}
+function orcPickerEscolher(catId) {
+  const c = ORC.catalogo.find(x => x.id === catId); if (!c) return;
+  const campos = { catalogo_item_id: c.id, nome: c.nome, tipo: c.tipo, unidade: c.unidade, custo_unitario: Number(c.custo_unitario), preco_venda: Number(c.preco_venda), encontrado_no_catalogo: true, situacao: 'ok', candidatos: [], avisos: [], preco_falado: false, dif: null };
+  if (ORC.pickerAlvo) { const i = orcItemPorId(ORC.pickerAlvo); if (i) Object.assign(i, campos); }
+  else ORC.ed.itens.push(Object.assign({ id: gerarId(), quantidade: 1 }, campos));
+  ORC.edDirty = true; orcPickerFechar(); orcRenderItens();
+}
+function orcCadastrarLinha(id) {
+  const i = orcItemPorId(id); if (!i) return;
+  catAbrirForm(null, { nome: i.nome, tipo: i.tipo, unidade: i.unidade, custo_unitario: i.custo_unitario, preco_venda: i.preco_venda }, item => {
+    const l = orcItemPorId(id);
+    if (l) { Object.assign(l, { catalogo_item_id: item.id, encontrado_no_catalogo: true, situacao: 'ok', candidatos: [] }); ORC.edDirty = true; orcRenderItens(); }
+  });
+}
+
+// ---- validar, montar linhas do banco, salvar ----
+function orcValidar(ed, paraPdf) {
+  const e = [];
+  if (!ed.cliente_id) e.push('Selecione o cliente.');
+  if (paraPdf) {
+    if (!ed.itens.length) e.push('Adicione ao menos um item.');
+    ed.itens.forEach((i, n) => { orcAlertasItem(i).filter(a => a.bloq).forEach(a => e.push(`Item ${n + 1}: ${a.t}`)); });
+    if (ed.revisao_pendente) e.push('Confirme a revisão dos preços da cópia.');
+    if (orcCalcular(ed).cobrado < 0) e.push('O desconto é maior que o total.');
+  }
+  return e;
+}
+function orcLinhaItem(i, orcId, ordem) {
+  return {
+    id: i.id, orcamento_id: orcId, tecnico_id: orcUid(), ordem, catalogo_item_id: i.catalogo_item_id || null,
+    nome: String(i.nome || '').trim() || 'Item sem descrição', tipo: i.tipo || 'material', unidade: String(i.unidade || '').trim() || 'un',
+    quantidade: i.quantidade === null || i.quantidade === undefined ? null : Number(i.quantidade),
+    custo_unitario: i.custo_unitario === null || i.custo_unitario === undefined ? null : orcR2(i.custo_unitario),
+    preco_venda: i.preco_venda === null || i.preco_venda === undefined ? null : orcR2(i.preco_venda),
+    encontrado_no_catalogo: !!i.encontrado_no_catalogo
+  };
+}
+function orcLinhaOrc(ed) {
+  const c = orcCalcular(ed);
+  const cli = (state.clientes || []).find(x => x.id === ed.cliente_id) || {};
+  const eq = (cli.equipamentos || []).find(e => e.id === ed.equipamento_id) || null;
+  const t = state.tecnico || {};
+  const refrescar = ed.status === 'rascunho' || !ed.cliente_snapshot;
+  const cliSnap = refrescar ? { nome: cli.nome_ou_razao || '', documento: cli.documento || '', telefone: cli.telefone_whatsapp || '', endereco: cli.endereco || '', bairro: cli.bairro || '', cidade: cli.cidade || '', uf: cli.uf || '' } : ed.cliente_snapshot;
+  const eqSnap = refrescar ? (eq ? { marca_modelo: eq.marca_modelo || '', btus: eq.btus || null, gas_refrigerante: eq.gas_refrigerante || '', ambiente: eq.ambiente || '', numero_serie: eq.numero_serie || '' } : null) : ed.equipamento_snapshot;
+  const tecSnap = refrescar || !ed.tecnico_snapshot ? { nome: t.nome_completo || '', documento: t.documento_fiscal || '', telefone: t.telefone_whatsapp || '', email: t.email || state.authEmail || '', endereco: t.endereco || '', cidade: t.cidade || '', uf: t.uf || '', logo: (t.logo_url && /^https:\/\//.test(t.logo_url)) ? t.logo_url : '' } : ed.tecnico_snapshot;
+  return {
+    id: ed.id, tecnico_id: orcUid(), cliente_id: ed.cliente_id, equipamento_id: ed.equipamento_id || null, agendamento_id: ed.agendamento_id || null,
+    numero: ed.numero, status: ed.status === 'expirado' ? 'enviado' : ed.status, tipo_servico: orcTxt(ed.tipo_servico), descricao_servico: orcTxt(ed.descricao_servico),
+    validade: ed.validade || null, prazo: orcTxt(ed.prazo), forma_pagamento: orcTxt(ed.forma_pagamento), garantia: orcTxt(ed.garantia),
+    obs_cliente: orcTxt(ed.obs_cliente), obs_internas: orcTxt(ed.obs_internas),
+    outros_custos: orcR2(ed.outros_custos), desconto: orcR2(ed.desconto), acrescimo: orcR2(ed.acrescimo),
+    total_venda: c.cobrado, total_custo: c.custoTotal, lucro_estimado: c.lucro, revisao_pendente: !!ed.revisao_pendente,
+    cliente_snapshot: cliSnap, equipamento_snapshot: eqSnap, tecnico_snapshot: tecSnap,
+    criado_em: ed.criado_em, atualizado_em: new Date().toISOString()
+  };
+}
+async function orcPersistir(ed) {
+  const row = orcLinhaOrc(ed);
+  const itens = ed.itens.map((i, n) => orcLinhaItem(i, ed.id, n));
+  orcEnfileirar('orc_upsert', { orc: row, itens });
+  orcAplicarJobLocal({ tipo: 'orc_upsert', payload: { orc: row, itens } });
+  orcSalvarCache();
+  ed.cliente_snapshot = row.cliente_snapshot; ed.equipamento_snapshot = row.equipamento_snapshot; ed.tecnico_snapshot = row.tecnico_snapshot;
+  await orcSincronizarAgenda(row);
+  orcProcessarFila(); // sem await: não trava a tela
+  return row;
+}
+// orçamento "enviado" com agendamento: alimenta valor_orcamento + status da agenda pelo MESMO helper do orçamento simples
+async function orcSincronizarAgenda(row) {
+  if (!row.agendamento_id || row.status !== 'enviado') return;
+  const ag = (state.agendamentos || []).find(a => a.id === row.agendamento_id);
+  if (!ag) return;
+  if (ag.status === 'pendente' || (ag.status === 'aguardando_aprovacao' && Number(ag.valor_orcamento) !== row.total_venda)) {
+    await atualizarAgendamento(ag.id, { valor_orcamento: row.total_venda, status: 'aguardando_aprovacao' },
+      'Orçamento detalhado registrado na agenda. Aguardando resposta do cliente.',
+      '💾 Sem conexão — orçamento salvo no aparelho; a agenda atualiza ao reconectar.');
+  }
+}
+async function orcSalvarEditor(paraPdf) {
+  if (!exigirAssinatura()) return false;
+  const erros = orcValidar(ORC.ed, paraPdf);
+  if (erros.length) { toast(erros[0] + (erros.length > 1 ? ` (+${erros.length - 1} pendência${erros.length > 2 ? 's' : ''})` : ''), null, 7000); return false; }
+  await orcPersistir(ORC.ed);
+  ORC.edDirty = false;
+  return true;
+}
+async function orcSalvarClique() {
+  if (await orcSalvarEditor(false)) toast(navigator.onLine ? 'Orçamento salvo.' : '💾 Salvo no aparelho. Sincroniza quando voltar a internet.');
+}
+async function orcGerarPdf() {
+  if (!(await orcSalvarEditor(true))) return;
+  orcAbrirPdf(ORC.ed.id);
+}
+async function orcFecharEditor() {
+  const ed = ORC.ed;
+  orcVozParar();
+  if (ed && ORC.edDirty && ed.cliente_id && (ed.itens.length || String(ed.descricao_servico).trim()) && exigirAssinaturaSilencioso()) {
+    await orcPersistir(ed);
+    toast('Rascunho salvo automaticamente.');
+  }
+  ORC.edDirty = false; ORC.ed = null;
+  orcFecharModal('modalOrcamento');
+  if (document.getElementById('modalOrcLista').classList.contains('open')) orcRenderLista();
+}
+function exigirAssinaturaSilencioso() { return typeof assinaturaAtiva === 'function' ? assinaturaAtiva() : true; }
+function orcExcluir() {
+  const o = ORC.ed; if (!o) return;
+  const btn = document.getElementById('orcBtnExcluir');
+  if (!ORC.confirmaExcluir) {
+    ORC.confirmaExcluir = true;
+    if (btn) btn.textContent = 'Toque de novo para confirmar a exclusão';
+    setTimeout(() => { ORC.confirmaExcluir = false; const b = document.getElementById('orcBtnExcluir'); if (b) b.textContent = 'Excluir este orçamento'; }, 5000);
+    return;
+  }
+  if (!exigirAssinatura()) return;
+  const existe = ORC.orcamentos.some(x => x.id === o.id);
+  if (existe) { orcEnfileirar('orc_delete', { id: o.id }); orcAplicarJobLocal({ tipo: 'orc_delete', payload: { id: o.id } }); orcSalvarCache(); orcProcessarFila(); }
+  ORC.edDirty = false; ORC.ed = null; ORC.confirmaExcluir = false;
+  orcFecharModal('modalOrcamento');
+  if (document.getElementById('modalOrcLista').classList.contains('open')) orcRenderLista();
+  toast('Orçamento excluído.');
+}
+
+// ===================== LISTA / HISTÓRICO =====================
+function orcStatusEfetivo(o) {
+  let s = o.status;
+  if ((s === 'rascunho' || s === 'enviado') && o.agendamento_id) {
+    const ag = (state.agendamentos || []).find(a => a.id === o.agendamento_id);
+    if (ag) {
+      if (['confirmado', 'a_caminho', 'em_andamento', 'concluido'].includes(ag.status)) s = 'aprovado';
+      else if (ag.status === 'cancelado') s = 'recusado';
+    }
+  }
+  if (s === 'enviado' && o.validade && o.validade < hojeISO()) s = 'expirado';
+  return s;
+}
+async function orcAbrirLista() {
+  await orcCarregar();
+  document.getElementById('orcBuscaLista').value = ''; document.getElementById('orcFiltroStatus').value = '';
+  orcRenderLista();
+  orcAbrirModal('modalOrcLista');
+}
+function orcFecharLista() { orcFecharModal('modalOrcLista'); }
+function orcNomeCliente(o) {
+  const c = (state.clientes || []).find(x => x.id === o.cliente_id);
+  return (c && c.nome_ou_razao) || (o.cliente_snapshot && o.cliente_snapshot.nome) || 'Cliente';
+}
+function orcRenderLista() {
+  const q = orcStrip(orcV('orcBuscaLista')).toLowerCase(), f = orcV('orcFiltroStatus');
+  const lista = ORC.orcamentos.filter(o => {
+    const st = orcStatusEfetivo(o);
+    if (f && st !== f) return false;
+    return !q || orcStrip([orcNomeCliente(o), o.numero, o.tipo_servico].join(' ')).toLowerCase().includes(q);
+  }).slice().sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+  document.getElementById('orcListaCards').innerHTML = lista.map(o => {
+    const st = orcStatusEfetivo(o);
+    return `<div class="orc-lista-card">
+      <div style="display:flex; justify-content:space-between; gap:8px;"><strong>${esc(orcNomeCliente(o))}</strong><span class="badge ${ORC_STATUS_CLASSE[st] || 'badge-cyan'}">${esc(ORC_STATUS_LABEL[st] || st)}</span></div>
+      <div class="muted">${esc(o.numero)} • ${esc(fmtData(isoLocal(new Date(o.criado_em))))}${o.tipo_servico ? ' • ' + esc(o.tipo_servico) : ''}</div>
+      <div style="margin-top:4px;">Total: <strong>${orcMoeda(o.total_venda)}</strong> <span class="orc-int">· lucro est. ${orcMoeda(o.lucro_estimado)}</span></div>
+      <div class="orc-acoes" style="margin-top:8px;">
+        <button class="btn-outline btn-sm" onclick="orcAbrir('${esc(o.id)}')">Abrir</button>
+        <button class="btn-outline btn-sm" onclick="orcAbrirPdf('${esc(o.id)}')">PDF</button>
+        <button class="btn-outline btn-sm" onclick="orcDuplicar('${esc(o.id)}')">Duplicar</button>
+      </div></div>`;
+  }).join('') || '<p class="muted" style="margin-top:12px;">Nenhum orçamento encontrado.</p>';
+}
+async function orcDuplicar(id) {
+  if (!exigirAssinatura()) return;
+  await orcCarregar();
+  const o = ORC.orcamentos.find(x => x.id === id); if (!o) return;
+  const ed = orcParaEditor(o);
+  Object.assign(ed, { id: gerarId(), numero: orcGerarNumero(), status: 'rascunho', agendamento_id: null, criado_em: new Date().toISOString(), validade: '', revisao_pendente: true, cliente_snapshot: null, equipamento_snapshot: null, tecnico_snapshot: null });
+  ed.itens.forEach(i => {
+    i.id = gerarId(); i.dif = null; i.avisos = [];
+    const cat = i.catalogo_item_id ? ORC.catalogo.find(c => c.id === i.catalogo_item_id) : null;
+    if (cat) {
+      if (cat.ativo === false) i.avisos.push('Item inativo no catálogo');
+      else if (orcR2(cat.preco_venda) !== orcR2(i.preco_venda) || orcR2(cat.custo_unitario) !== orcR2(i.custo_unitario)) i.dif = { venda: Number(cat.preco_venda), custo: Number(cat.custo_unitario) };
+    } else if (i.catalogo_item_id) i.avisos.push('Item não existe mais no catálogo');
+  });
+  orcFecharLista();
+  ORC.ed = ed;
+  await orcAbrirEditor();
+  ORC.edDirty = true;
+  toast('Cópia criada como rascunho. Revise cliente, quantidades e preços antes de gerar o PDF.', null, 6500);
+}
+
+// ===================== PDF DO CLIENTE (nunca mostra custo, margem ou lucro) =====================
+function orcHtmlDocumento(o) {
+  const t = o.tecnico_snapshot || {}, cl = o.cliente_snapshot || {}, eq = o.equipamento_snapshot;
+  const itens = (o.orcamento_itens || o.itens || []).slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+  const c = orcCalcular({ itens, outros_custos: 0, desconto: o.desconto, acrescimo: o.acrescimo });
+  const serv = itens.filter(i => i.tipo !== 'material'), mat = itens.filter(i => i.tipo === 'material');
+  const linhas = arr => arr.map(i => { const q = Number(i.quantidade) || 0; return `<tr><td>${esc(i.nome)}</td><td style="text-align:right;">${orcFmtQtd(q)}</td><td>${esc(i.unidade)}</td><td style="text-align:right;">${orcMoeda(i.preco_venda)}</td><td style="text-align:right;">${orcMoeda(orcR2(q * (Number(i.preco_venda) || 0)))}</td></tr>`; }).join('');
+  const tabela = (titulo, arr, sub) => arr.length ? `<h4>${titulo}</h4><table><thead><tr><th>Descrição</th><th style="text-align:right;">Qtd</th><th>Un.</th><th style="text-align:right;">Preço un.</th><th style="text-align:right;">Subtotal</th></tr></thead><tbody>${linhas(arr)}<tr><td colspan="4" style="text-align:right;"><strong>Subtotal</strong></td><td style="text-align:right;"><strong>${orcMoeda(sub)}</strong></td></tr></tbody></table>` : '';
+  const cond = [['Validade', o.validade ? 'até ' + fmtData(o.validade) : ''], ['Prazo estimado', o.prazo], ['Forma de pagamento', o.forma_pagamento], ['Garantia', o.garantia]].filter(x => x[1]);
+  const logoHtml = (t.logo && /^https:\/\//.test(t.logo))
+    ? `<img src="${esc(t.logo)}" alt="" style="max-height:56px; max-width:190px; display:block; margin-bottom:6px;" onerror="this.style.display='none'">`
+    : `<div class="orc-logo-app"><img src="${ORC_LOGO_APP}" alt="AgendaAr Tec" style="height:44px; display:block;"></div>`;
+  const dataEmissao = o.criado_em ? fmtData(isoLocal(new Date(o.criado_em))) : fmtData(hojeISO());
+  const contatoCli = [cl.telefone, [cl.endereco, cl.bairro, cl.cidade && (cl.cidade + (cl.uf ? '/' + cl.uf : ''))].filter(Boolean).join(', ')].filter(Boolean).join(' • ');
+  return `
+    <div class="orc-doc-topo">
+      <div>${logoHtml}<strong style="font-size:1rem; color:#091B2C;">${esc((t.nome || 'TÉCNICO RESPONSÁVEL').toUpperCase())}</strong><br>
+        <span style="font-size:0.74rem; color:#475569;">Serviços de Climatização e Refrigeração<br>${t.documento ? 'CPF/CNPJ: ' + esc(t.documento) + '<br>' : ''}${t.telefone ? 'Fone: ' + esc(t.telefone) : ''}${t.email ? ' • ' + esc(t.email) : ''}${t.endereco ? '<br>' + esc(t.endereco) : ''}</span></div>
+      <div style="text-align:right; font-size:0.78rem;"><strong style="font-size:1rem;">ORÇAMENTO</strong><br>Nº ${esc(o.numero)}<br>Emitido em ${esc(dataEmissao)}</div>
+    </div>
+    <h4>Cliente</h4>
+    <div><strong>${esc(cl.nome || '')}</strong>${cl.documento ? ' • CPF/CNPJ: ' + esc(cl.documento) : ''}<br>${esc(contatoCli)}</div>
+    ${eq ? `<h4>Equipamento</h4><div>${esc(eq.marca_modelo)}${eq.btus ? ' • ' + esc(eq.btus) + ' BTU' : ''}${eq.ambiente ? ' • Ambiente: ' + esc(eq.ambiente) : ''}${eq.gas_refrigerante ? ' • Gás: ' + esc(eq.gas_refrigerante) : ''}${eq.numero_serie ? ' • Nº de série: ' + esc(eq.numero_serie) : ''}</div>` : ''}
+    ${o.tipo_servico || o.descricao_servico ? `<h4>Serviço</h4><div>${o.tipo_servico ? '<strong>' + esc(o.tipo_servico) + '</strong>' : ''}${o.descricao_servico ? '<br>' + esc(o.descricao_servico).replace(/\n/g, '<br>') : ''}</div>` : ''}
+    ${tabela('Serviços e mão de obra', serv, c.vendaServ)}
+    ${tabela('Materiais', mat, c.vendaMat)}
+    ${c.acr > 0 ? `<div style="text-align:right; margin-top:6px;">Acréscimos: <strong>${orcMoeda(c.acr)}</strong></div>` : ''}
+    ${c.desc > 0 ? `<div style="text-align:right; margin-top:2px;">Descontos: <strong>− ${orcMoeda(c.desc)}</strong></div>` : ''}
+    <div class="orc-total-final"><span>TOTAL</span><span>${orcMoeda(c.cobrado)}</span></div>
+    ${cond.length ? `<h4>Condições</h4><div>${cond.map(x => `<strong>${x[0]}:</strong> ${esc(x[1])}`).join('<br>')}</div>` : ''}
+    ${o.obs_cliente ? `<h4>Observações</h4><div>${esc(o.obs_cliente).replace(/\n/g, '<br>')}</div>` : ''}
+    <h4>Aprovação</h4>
+    <div>Para aprovar este orçamento, responda à mensagem de envio ou assine abaixo.</div>
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:16px;"><div class="orc-linha-ass">Assinatura do cliente</div><div class="orc-linha-ass">Data: ____/____/______</div></div>`;
+}
+function orcAbrirPdf(id) {
+  const o = ORC.orcamentos.find(x => x.id === id); if (!o) return toast('Orçamento não encontrado.');
+  ORC.pdfId = id;
+  orcFecharLista();
+  document.getElementById('printOrc').innerHTML = orcHtmlDocumento(o);
+  orcAbrirModal('modalOrcPdf');
+}
+function orcFecharPdf() { document.body.classList.remove('print-orc'); orcFecharModal('modalOrcPdf'); }
+function orcImprimir() {
+  document.body.classList.add('print-orc');
+  window.print();
+  setTimeout(() => document.body.classList.remove('print-orc'), 120000);
+}
+window.addEventListener('afterprint', () => document.body.classList.remove('print-orc'));
+async function orcEnviarWhats() {
+  const o = ORC.orcamentos.find(x => x.id === ORC.pdfId); if (!o) return;
+  const cli = (state.clientes || []).find(c => c.id === o.cliente_id);
+  const tel = (cli && cli.telefone_whatsapp) || (o.cliente_snapshot && o.cliente_snapshot.telefone) || '';
+  const nome = (cli && cli.nome_ou_razao) || (o.cliente_snapshot && o.cliente_snapshot.nome) || 'cliente';
+  if (!tel) toast('Este cliente não tem WhatsApp cadastrado. Marquei como enviado; envie o PDF por outro meio.', null, 7000);
+  else {
+    const msg = `Olá ${nome}! Segue o orçamento nº ${o.numero}${o.tipo_servico ? ' (' + o.tipo_servico + ')' : ''}, no valor total de ${orcMoeda(o.total_venda)}.${o.validade ? ' Válido até ' + fmtData(o.validade) + '.' : ''} Estou enviando o PDF em anexo. Pode me confirmar se podemos seguir?`;
+    window.open(waLink(tel, msg), '_blank'); // abre primeiro, direto do toque (evita bloqueio de pop-up)
+  }
+  if (o.status === 'rascunho' && exigirAssinaturaSilencioso()) {
+    const ed = orcParaEditor(o); ed.status = 'enviado';
+    await orcPersistir(ed);
+    toast('Orçamento marcado como Enviado.');
+  }
+}
+
+// ===================== INICIALIZAÇÃO =====================
+window.addEventListener('online', () => { orcProcessarFila(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) orcProcessarFila(); });
+setInterval(() => { orcProcessarFila(); orcAtualizarBadge(); }, 20000);
+setTimeout(() => { orcAtualizarBadge(); orcProcessarFila(); }, 4000);
   </script>
 </body>
 </html>
