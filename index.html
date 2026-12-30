@@ -384,7 +384,7 @@
     <select id="cliExistente" onchange="alternarClienteExistente()"></select>
     <div id="blocoNovoCliente">
       <label>Tipo de Cliente</label>
-      <select id="cliTipo"><option value="PJ">Empresa / Comércio / Clínica</option><option value="PF">Residencial (Pessoa Física)</option></select>
+      <select id="cliTipo" onchange="sugerirCiclo()"><option value="PJ">Empresa / Comércio / Clínica</option><option value="PF">Residencial (Pessoa Física)</option></select>
       <label>Nome ou Razão Social</label><input id="cliNome">
       <label>CNPJ ou CPF</label><input id="cliDoc">
       <label>WhatsApp (com DDD)</label><input id="cliWhats" type="tel" inputmode="tel" placeholder="+55 (91) 99999-9999">
@@ -399,6 +399,9 @@
     </div>
     <label>Ambiente / Local</label><input id="eqAmbiente" placeholder="Ex: Salão 1, Recepção, Sala 2">
     <label>Número de série (opcional)</label><input id="eqSerie" placeholder="Fica na plaquinha do aparelho">
+    <label>Ciclo de manutenção deste aparelho</label>
+    <select id="eqCiclo"><option value="30">30 dias — uso intenso</option><option value="90">90 dias — comércio / uso frequente</option><option value="180" selected>180 dias — padrão</option><option value="365">365 dias — uso leve</option></select>
+    <p class="muted" style="font-size:12px; margin:4px 0 10px;">Sugerido pelo tipo de cliente (residencial: 180 dias; empresa: 90 dias). Você pode trocar. É o prazo do próximo retorno, não uma exigência legal.</p>
     <label>Última limpeza (opcional)</label><input id="eqUltima" type="date">
     <p class="muted" style="font-size:12px; margin:4px 0 10px;">Se o aparelho já foi limpo antes (por você ou por outra pessoa), informe a data. O radar avisa na hora certa. Isso não gera certificado.</p>
     <button class="btn-primary" onclick="salvarClienteEquipamento()">Salvar e Vincular QR</button>
@@ -415,6 +418,9 @@
     </div>
     <label>Ambiente / Local</label><input id="eqEdAmbiente">
     <label>Número de série (opcional)</label><input id="eqEdSerie">
+    <label>Ciclo de manutenção</label>
+    <select id="eqEdCiclo"><option value="30">30 dias — uso intenso</option><option value="90">90 dias — comércio / uso frequente</option><option value="180">180 dias — padrão</option><option value="365">365 dias — uso leve</option></select>
+    <p class="muted" style="font-size:12px; margin:4px 0 0;">Se mudar o ciclo, o próximo retorno é recalculado a partir da última limpeza.</p>
     <button class="btn-primary" style="margin-top:12px;" onclick="salvarEdicaoEquipamento()">Salvar alterações</button>
     <div style="display:flex; gap:8px; margin-top:10px;">
       <button class="btn-outline" style="flex:1;" onclick="trocarEquipamento()">Trocar por aparelho novo</button>
@@ -527,7 +533,7 @@
       <table class="cert-table"><thead><tr><th>Identificação do Equipamento / Gás</th><th>Ambiente</th><th>Carga Térmica</th></tr></thead><tbody id="certTabelaEquipamentos"></tbody></table>
       <p style="margin:10px 0 2px;"><strong>SERVIÇOS EXECUTADOS:</strong></p>
       <ul id="certServicos" style="margin:0 0 8px 18px;"></ul>
-      <p style="margin:10px 0; padding:8px; background:#F1F5F9; border-left:4px solid #18A8D8;"><strong>DATA PREVISTA PARA RETORNO (CICLO 180 DIAS):</strong> <span id="certDataRetorno"></span></p>
+      <p style="margin:10px 0; padding:8px; background:#F1F5F9; border-left:4px solid #18A8D8;"><strong>DATA PREVISTA PARA RETORNO<span id="certCicloTxt"> (CICLO 180 DIAS)</span>:</strong> <span id="certDataRetorno"></span></p>
       <div style="margin-top:20px; text-align:center; border-top:1px solid #94A3B8; padding-top:8px; font-size:0.74rem;">
         <strong id="certAssinaturaNome"></strong><br><span id="certAssinaturaDados"></span>
       </div>
@@ -1229,6 +1235,18 @@
       const existente = !!document.getElementById('cliExistente').value;
       document.getElementById('blocoNovoCliente').style.display = existente ? 'none' : 'block';
       document.getElementById('tituloModalCliente').textContent = existente ? 'Adicionar aparelho ao cliente' : 'Cadastrar Cliente & Central';
+      sugerirCiclo();
+    }
+
+    // ---- ciclo de manutenção por aparelho (30 / 90 / 180 / 365 dias) ----
+    // Sugestão inicial pelo tipo de cliente: residencial (PF) = 180 dias, empresa (PJ) = 90 dias. O técnico pode trocar.
+    function cicloSugerido(tipoPessoa) { return tipoPessoa === 'PJ' ? 90 : 180; }
+    function sugerirCiclo() {
+      const sel = document.getElementById('eqCiclo'); if (!sel) return;
+      const id = document.getElementById('cliExistente').value;
+      const cli = id ? state.clientes.find(c => c.id === id) : null;
+      const tipo = cli ? cli.tipo_pessoa : document.getElementById('cliTipo').value;
+      sel.value = String(cicloSugerido(tipo));
     }
 
     // ---- janelinha própria para valores (no lugar do prompt() do navegador) ----
@@ -1291,6 +1309,10 @@
       document.getElementById('eqEdGas').value = eq.gas_refrigerante || '';
       document.getElementById('eqEdAmbiente').value = eq.ambiente || '';
       document.getElementById('eqEdSerie').value = eq.numero_serie || '';
+      const selCiclo = document.getElementById('eqEdCiclo');
+      const cicloAtual = Number(eq.ciclo_dias) || 180;
+      if (![...selCiclo.options].some(o => Number(o.value) === cicloAtual)) selCiclo.add(new Option(cicloAtual + ' dias (atual)', cicloAtual));
+      selCiclo.value = String(cicloAtual);
       document.getElementById('modalEquipamento').classList.add('open');
     }
     async function salvarEdicaoEquipamento() {
@@ -1301,8 +1323,16 @@
         ambiente: document.getElementById('eqEdAmbiente').value.trim() || 'Principal',
         numero_serie: document.getElementById('eqEdSerie').value.trim() || null
       };
+      const eqAtual = listaEquipamentosAchatada(true).find(e => e.id === state.eqEditandoId);
+      const ciclo = Number(document.getElementById('eqEdCiclo').value) || 180;
+      campos.ciclo_dias = ciclo;
+      let msgOk = 'Aparelho atualizado.';
+      if (eqAtual && ciclo !== (Number(eqAtual.ciclo_dias) || 180) && eqAtual.ultima_manutencao) {
+        campos.proximo_retorno = addDias(eqAtual.ultima_manutencao, ciclo + (eqAtual.status_ciclo === 'prorrogado' ? 30 : 0));
+        msgOk = `Aparelho atualizado. Próximo retorno: ${fmtData(campos.proximo_retorno)}.`;
+      }
       fecharModais();
-      await atualizarEquipamento(state.eqEditandoId, campos, 'Aparelho atualizado.');
+      await atualizarEquipamento(state.eqEditandoId, campos, msgOk);
     }
     function trocarEquipamento() {
       const eq = listaEquipamentosAchatada(true).find(e => e.id === state.eqEditandoId);
@@ -1310,6 +1340,7 @@
       fecharModais();
       abrirModalNovoCliente(eq.clienteId);
       document.getElementById('eqAmbiente').value = eq.ambiente || '';
+      document.getElementById('eqCiclo').value = String(eq.ciclo_dias || 180);
       state.trocaEquipamentoId = eq.id;
       toast('Preencha o aparelho novo. O antigo será desativado ao salvar.', null, 5000);
     }
@@ -1374,12 +1405,12 @@
       } catch (e) { toast('Erro ao enviar a foto: ' + (e.message || e)); }
     }
 
-    // ---- prorrogar +30 dias (cliente não pôde fazer nos 180 dias) ----
+    // ---- prorrogar +30 dias (cliente não pôde fazer no prazo do ciclo) ----
     const prorrogarArmado = {};
     async function prorrogarCiclo(eqId, btn) {
       const eq = listaEquipamentosAchatada().find(e => e.id === eqId);
       if (!eq || !eq.proximo_retorno) return toast('Este aparelho ainda não tem retorno definido.');
-      if (eq.status_ciclo === 'prorrogado') return toast('Já prorrogado neste ciclo. Conclua o atendimento para começar um novo ciclo de 180 dias.', null, 5000);
+      if (eq.status_ciclo === 'prorrogado') return toast('Já prorrogado neste ciclo. Conclua o atendimento para começar um novo ciclo.', null, 5000);
       if (!prorrogarArmado[eqId]) {
         prorrogarArmado[eqId] = true; btn.textContent = 'Toque de novo: +30 dias';
         setTimeout(() => { prorrogarArmado[eqId] = false; if (btn.isConnected) btn.textContent = 'Prorrogar +30 dias'; }, 4000);
@@ -1426,6 +1457,7 @@
       const nome = document.getElementById('cliNome').value.trim();
       if (novoCliente && !nome) return toast('Preencha o nome do cliente.');
       const ultima = document.getElementById('eqUltima').value;
+      const ciclo = Number(document.getElementById('eqCiclo').value) || 180;
       if (ultima && ultima > hojeISO()) return toast('A data da última limpeza não pode ser no futuro.');
 
       const qr = document.getElementById('eqQr').value.trim().toUpperCase() || gerarCodigoQr();
@@ -1449,7 +1481,8 @@
         gas_refrigerante: document.getElementById('eqGas').value.trim() || 'R410A',
         ambiente: document.getElementById('eqAmbiente').value.trim() || 'Principal',
         numero_serie: document.getElementById('eqSerie').value.trim() || null,
-        ...(ultima ? { ultima_manutencao: ultima, proximo_retorno: addDias(ultima, 180), status_ciclo: 'em_dia' } : {})
+        ciclo_dias: ciclo,
+        ...(ultima ? { ultima_manutencao: ultima, proximo_retorno: addDias(ultima, ciclo), status_ciclo: 'em_dia' } : {})
       };
 
       try {
@@ -1589,7 +1622,7 @@
     async function continuarAmanha(agId) {
       await atualizarAgendamento(
         agId, { status: 'em_andamento', prioridade_proximo_dia: true, data_agendada: addDias(hojeISO(), 1) },
-        'Marcado para continuar amanhã — vai para o topo da agenda e o ciclo de 180 dias não foi resetado.'
+        'Marcado para continuar amanhã — vai para o topo da agenda e o ciclo não foi resetado.'
       );
     }
 
@@ -1612,7 +1645,7 @@
 
       if (!clienteId || clienteId === 'null') clienteId = eq?.clienteId;
       if (!clienteId) return toast('Não achei o cliente deste aparelho.');
-      const retorno = addDias(dataServico, 180);
+      const retorno = addDias(dataServico, (eq && Number(eq.ciclo_dias)) || 180);
       const manutencaoId = gerarId();
       const manutencaoDados = {
         tecnico_id: state.tecnico.id, cliente_id: clienteId, equipamento_id: equipamentoId,
@@ -1678,7 +1711,11 @@
       const dataServico = candidatos.map(e => ultima[e.id].data_realizacao).sort().pop();
       const eqs = candidatos.filter(e => ultima[e.id].data_realizacao === dataServico);
       const manut = ultima[eqs[0].id];
-      const dataRetorno = manut.data_retorno_prevista || addDias(dataServico, 180);
+      const retornos = eqs.map(e => ultima[e.id].data_retorno_prevista || addDias(dataServico, Number(e.ciclo_dias) || 180));
+      const dataRetorno = retornos.slice().sort()[0]; // com vários aparelhos, vale o retorno mais próximo
+      const difDias = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+      const ciclosReais = [...new Set(retornos.map(r => difDias(dataServico, r)))];
+      const cicloTxt = ciclosReais.length === 1 ? ` (CICLO ${ciclosReais[0]} DIAS)` : ' (MENOR PRAZO ENTRE OS APARELHOS)';
       const fmtLonga = iso => new Date(iso + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
       const servicos = (manut.servicos_executados && manut.servicos_executados.length) ? manut.servicos_executados : SERVICOS_PADRAO;
       const emailTec = state.tecnico.email || state.authEmail || '';
@@ -1687,6 +1724,7 @@
       document.getElementById('certCodigo').textContent = `Registro #${eqs[0].codigo_qr} • ${dataServico.slice(0, 4)}`;
       document.getElementById('certDataServico').textContent = fmtLonga(dataServico);
       document.getElementById('certDataRetorno').textContent = fmtLonga(dataRetorno);
+      document.getElementById('certCicloTxt').textContent = cicloTxt;
       document.getElementById('certTextoLegal').innerHTML = `Certifico, para os devidos fins de comprovação técnica, que o(s) equipamento(s) de climatização da empresa/cliente <strong>${esc(cliente.nome_ou_razao)}</strong>, inscrita no CPF/CNPJ nº <strong>${esc(cliente.documento || 'não informado')}</strong>, localizada em <strong>${esc(cliente.endereco || 'endereço cadastrado')}</strong>, passou(aram) por manutenção preventiva conforme orientações técnicas e manuais dos fabricantes, em conformidade com a <strong>Lei nº 13.589/2018</strong>.`;
       document.getElementById('certTabelaEquipamentos').innerHTML = eqs.map((e, i) => `<tr><td>${i + 1}. ${esc(e.marca_modelo)} (Gás ${esc(e.gas_refrigerante)}) • QR #${esc(e.codigo_qr)}</td><td>${esc(e.ambiente)}</td><td>${esc(e.btus)} BTU</td></tr>`).join('');
       document.getElementById('certServicos').innerHTML = servicos.map(s => `<li>${esc(s)}</li>`).join('');
